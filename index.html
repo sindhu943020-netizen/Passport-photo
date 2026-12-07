@@ -1,0 +1,721 @@
+
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PassportPro AI — Ultra-HD Passport Photo &amp; A4 Sheet Studio</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              bg: '#080910',
+              card: '#11131f',
+              card2: '#171a2b',
+              border: '#242842',
+              primary: '#6366f1',
+              cyan: '#06b6d4',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #080910;
+      color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .ambient-glow {
+      background:
+        radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.18), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(6, 182, 212, 0.14), transparent 38%),
+        #080910;
+    }
+    .glass-card {
+      background: linear-gradient(180deg, rgba(23, 26, 43, 0.92), rgba(15, 17, 29, 0.96));
+      border: 1px solid rgba(99, 102, 241, 0.18);
+      box-shadow: 0 18px 45px -20px rgba(0, 0, 0, 0.75);
+    }
+    @keyframes scanLine {
+      0% { transform: translateY(0%); opacity: 0.9; }
+      50% { transform: translateY(100%); opacity: 1; }
+      100% { transform: translateY(0%); opacity: 0.9; }
+    }
+    .scan-beam {
+      animation: scanLine 2.2s ease-in-out infinite;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .pop-in {
+      animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen ambient-glow text-slate-100 antialiased selection:bg-indigo-500/30">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[90%] max-w-sm pointer-events-none"></div>
+
+  <!-- Hidden Photo-Only Inputs (Restricts mobile picker strictly to images, not audio/APK file manager) -->
+  <input id="galleryInput" type="file" accept="image/*" class="hidden" />
+  <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
+
+  <!-- Fullscreen Popup Preview Modal -->
+  <div id="previewModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/90 backdrop-blur-md p-4">
+    <div class="pop-in w-full max-w-md bg-brand-card border border-brand-border rounded-3xl overflow-hidden shadow-2xl">
+      <div class="flex items-center justify-between px-4 py-3.5 border-b border-brand-border">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <p id="modalTitle" class="text-xs font-semibold text-slate-200">Passport Photo Ready</p>
+        </div>
+        <button id="closeModalBtn" type="button" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 transition" aria-label="Close preview">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 flex items-center justify-center bg-black/40 max-h-[68vh] overflow-auto">
+        <img id="modalImg" src="" alt="Passport Preview" class="max-w-full max-h-[60vh] rounded-2xl shadow-2xl border border-white/10 object-contain" />
+      </div>
+      <div class="p-4 border-t border-brand-border flex items-center gap-2.5">
+        <button id="modalDownloadBtn" type="button" class="flex-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-xs font-bold text-white inline-flex items-center justify-center gap-2 shadow-lg shadow-indigo-900/40 transition">
+          <i data-lucide="download" class="w-4 h-4"></i> Save to Gallery
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal Settings Modal (Hidden away cleanly) -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="pop-in w-full max-w-sm bg-brand-card border border-brand-border rounded-3xl p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-white flex items-center gap-2">
+          <i data-lucide="server" class="w-4 h-4 text-indigo-400"></i> Server Connection
+        </h2>
+        <button id="closeSettingsBtn" type="button" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300" aria-label="Close">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div>
+        <label for="workerUrlInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Cloudflare Worker URL</label>
+        <input id="workerUrlInput" type="url" class="w-full px-3.5 py-2.5 rounded-xl bg-brand-bg border border-brand-border text-xs font-mono text-slate-100 focus:border-indigo-500 focus:outline-none" />
+      </div>
+      <button id="saveSettingsBtn" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition">Save &amp; Close</button>
+    </div>
+  </div>
+
+  <!-- Mobile-First App Shell -->
+  <div class="max-w-md mx-auto min-h-screen flex flex-col px-4 pb-10">
+
+    <!-- Top Premium Bar -->
+    <header class="py-4 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+          <i data-lucide="id-card" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight text-white leading-none">PassportPro <span class="text-cyan-400">AI</span></h1>
+          <p class="text-[11px] text-slate-400 mt-0.5">4K Studio Blue BG &amp; A4 Print Sheet</p>
+        </div>
+      </div>
+
+      <button id="openSettingsBtn" type="button" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-slate-300 transition" aria-label="Server settings">
+        <i data-lucide="settings-2" class="w-4 h-4"></i>
+      </button>
+    </header>
+
+    <!-- Main Flow -->
+    <main class="flex-1 space-y-4">
+
+      <!-- STEP 1: PHOTO UPLOAD & ONE-TAP GENERATE CARD -->
+      <section class="glass-card rounded-3xl p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">
+            <span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span> Step 1 · Select Photo
+          </span>
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <span class="text-[11px] font-medium text-slate-400">Auto-Run</span>
+            <input id="autoGenToggle" type="checkbox" class="sr-only peer" />
+            <div class="w-9 h-5 bg-slate-700 rounded-full relative peer-checked:bg-cyan-500 transition after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:w-4 after:h-4 after:bg-white after:rounded-full after:transition-all peer-checked:after:translate-x-4"></div>
+          </label>
+        </div>
+
+        <!-- Upload Drop / Preview Stage -->
+        <div id="uploadStage" class="relative rounded-2xl border border-dashed border-indigo-400/35 bg-brand-bg/70 overflow-hidden transition">
+          <!-- Empty Upload State -->
+          <div id="emptyUploadView" class="py-7 px-4 text-center space-y-4">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 border border-indigo-400/30 flex items-center justify-center">
+              <i data-lucide="image-plus" class="w-7 h-7 text-cyan-300"></i>
+            </div>
+            <div class="space-y-1">
+              <p class="text-sm font-bold text-white">Apni Photo Select Karo</p>
+              <p class="text-[11px] text-slate-400">Direct Photo Gallery khulegi · Auto HD Blue Passport BG</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <button id="pickGalleryBtn" type="button" class="py-3 px-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 shadow-lg shadow-indigo-900/40 transition">
+                <i data-lucide="images" class="w-4 h-4"></i> Photo Gallery
+              </button>
+              <button id="pickCameraBtn" type="button" class="py-3 px-3 rounded-2xl bg-white/8 hover:bg-white/12 active:scale-[0.98] border border-white/10 text-xs font-bold text-slate-100 inline-flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="camera" class="w-4 h-4 text-cyan-300"></i> Camera
+              </button>
+            </div>
+          </div>
+
+          <!-- Selected Photo Preview -->
+          <div id="selectedPhotoView" class="hidden relative p-3 flex items-center gap-3.5">
+            <img id="sourcePreviewImg" src="" alt="Selected photo" class="w-20 h-24 rounded-xl object-cover border border-white/15 shrink-0 bg-slate-900" />
+            <div class="flex-1 min-w-0 space-y-2">
+              <div>
+                <p class="text-xs font-bold text-white truncate">Photo Loaded</p>
+                <p id="sourceMetaText" class="text-[11px] text-slate-400">Ready for 4K Passport Restoration</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="changePhotoBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 text-[11px] font-semibold text-slate-200 transition">Change</button>
+                <button id="clearPhotoBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-[11px] font-semibold text-rose-300 transition">Remove</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scanning Overlay while Generating -->
+          <div id="loadingOverlay" class="hidden absolute inset-0 bg-brand-bg/90 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center z-10">
+            <div class="relative w-16 h-20 rounded-xl border-2 border-cyan-400/60 bg-indigo-950/50 overflow-hidden mb-3">
+              <div class="scan-beam absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_12px_#22d3ee]"></div>
+              <div class="w-full h-full flex items-center justify-center">
+                <i data-lucide="sparkles" class="w-6 h-6 text-cyan-300 animate-pulse"></i>
+              </div>
+            </div>
+            <p class="text-xs font-bold text-white">Restoring Ultra-HD Passport Photo...</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Face lock + Passport Blue BG processing (~8–15s)</p>
+          </div>
+        </div>
+
+        <!-- Primary Generate CTA -->
+        <button id="generateBtn" type="button" disabled class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-500 hover:brightness-110 active:scale-[0.99] disabled:opacity-40 disabled:pointer-events-none text-sm font-extrabold text-white inline-flex items-center justify-center gap-2 shadow-xl shadow-indigo-900/40 transition">
+          <i data-lucide="wand-2" class="w-4 h-4"></i> Generate Passport Photo
+        </button>
+
+        <!-- Error Box -->
+        <div id="errorBox" class="hidden p-3 rounded-2xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200 font-mono break-words"></div>
+      </section>
+
+      <!-- STEP 2: GENERATED RESULT + SINGLE DOWNLOAD + A4 SHEET BUILDER -->
+      <section id="resultSection" class="hidden pop-in space-y-4">
+
+        <!-- Single Passport Photo Card -->
+        <div class="glass-card rounded-3xl p-4 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Ready · Passport Blue BG
+            </span>
+            <span id="genTimeBadge" class="text-[11px] font-mono text-slate-400"></span>
+          </div>
+
+          <!-- Clickable Passport Preview (Opens Popup Modal) -->
+          <div class="flex flex-col items-center">
+            <div id="resultImageWrapper" class="relative w-44 aspect-[35/45] rounded-2xl overflow-hidden border-2 border-white/20 shadow-2xl cursor-pointer group bg-slate-900">
+              <img id="resultImg" src="" alt="Generated Passport Photo" class="w-full h-full object-cover" />
+              <div class="absolute inset-x-0 bottom-0 py-1.5 bg-black/65 backdrop-blur-sm text-center text-[10px] font-semibold text-white/90">
+                Tap for Full Popup
+              </div>
+            </div>
+          </div>
+
+          <!-- Direct 1-Click Single Download -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="downloadSingleBtn" type="button" class="py-3 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-900/35 transition">
+              <i data-lucide="download" class="w-4 h-4"></i> Download Single
+            </button>
+            <button id="openPopupBtn" type="button" class="py-3 px-3 rounded-2xl bg-white/8 hover:bg-white/12 border border-white/10 text-xs font-bold text-slate-100 inline-flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="maximize-2" class="w-4 h-4 text-cyan-300"></i> Popup View
+            </button>
+          </div>
+        </div>
+
+        <!-- OPTIONAL A4 PRINT SHEET BUILDER (6 per row, Max 36 per A4 page, 300 DPI) -->
+        <div class="glass-card rounded-3xl p-4 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white flex items-center gap-1.5">
+                <i data-lucide="layout-grid" class="w-4 h-4 text-cyan-400"></i> A4 Print Sheet (Optional)
+              </h2>
+              <p class="text-[11px] text-slate-400">Accurate 300 DPI A4 · 6 photos/line · Max 36/page</p>
+            </div>
+            <label class="inline-flex items-center cursor-pointer shrink-0">
+              <input id="a4Toggle" type="checkbox" checked class="sr-only peer" />
+              <div class="w-11 h-6 bg-slate-700 rounded-full relative peer-checked:bg-indigo-600 transition after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:w-5 after:h-5 after:bg-white after:rounded-full after:transition-all peer-checked:after:translate-x-5"></div>
+            </label>
+          </div>
+
+          <div id="a4Body" class="space-y-3.5">
+            <!-- Quantity Stepper & Direct Input -->
+            <div class="bg-brand-bg/80 border border-brand-border rounded-2xl p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <label for="qtyInput" class="text-xs font-semibold text-slate-200">Photo Quantity</label>
+                  <p class="text-[10px] text-slate-400">Default 6 · Max 36 ek A4 page par</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button id="qtyMinusBtn" type="button" class="w-8 h-8 rounded-xl bg-white/8 hover:bg-white/15 text-white font-bold flex items-center justify-center transition" aria-label="Decrease quantity">&minus;</button>
+                  <input id="qtyInput" type="number" min="1" max="36" value="6" class="w-14 h-8 text-center rounded-xl bg-brand-card border border-indigo-500/40 text-sm font-bold font-mono text-white focus:border-cyan-400 focus:outline-none" />
+                  <button id="qtyPlusBtn" type="button" class="w-8 h-8 rounded-xl bg-white/8 hover:bg-white/15 text-white font-bold flex items-center justify-center transition" aria-label="Increase quantity">+</button>
+                </div>
+              </div>
+
+              <!-- Quick Quantity Chips -->
+              <div class="grid grid-cols-6 gap-1.5">
+                <button type="button" class="qty-chip py-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 text-white transition" data-qty="6">6</button>
+                <button type="button" class="qty-chip py-1.5 rounded-lg text-[11px] font-bold bg-white/6 hover:bg-white/12 text-slate-300 transition" data-qty="12">12</button>
+                <button type="button" class="qty-chip py-1.5 rounded-lg text-[11px] font-bold bg-white/6 hover:bg-white/12 text-slate-300 transition" data-qty="18">18</button>
+                <button type="button" class="qty-chip py-1.5 rounded-lg text-[11px] font-bold bg-white/6 hover:bg-white/12 text-slate-300 transition" data-qty="24">24</button>
+                <button type="button" class="qty-chip py-1.5 rounded-lg text-[11px] font-bold bg-white/6 hover:bg-white/12 text-slate-300 transition" data-qty="30">30</button>
+                <button type="button" class="qty-chip py-1.5 rounded-lg text-[11px] font-bold bg-white/6 hover:bg-white/12 text-slate-300 transition" data-qty="36">36</button>
+              </div>
+
+              <p id="a4LimitNote" class="text-[11px] text-amber-300/90 hidden">
+                Ek A4 page mein maximum <strong>36 photos</strong> (6 line &times; 6 photo) hi accurate size mein print ho sakte hain.
+              </p>
+            </div>
+
+            <!-- Live A4 Preview Canvas -->
+            <div class="rounded-2xl bg-slate-900/90 border border-brand-border p-3 flex flex-col items-center gap-2">
+              <div class="w-full flex items-center justify-between text-[10px] font-mono text-slate-400">
+                <span>A4 Preview (210 &times; 297 mm)</span>
+                <span id="a4LayoutSummary" class="text-cyan-300">6 photos (1 row)</span>
+              </div>
+              <canvas id="a4PreviewCanvas" width="496" height="702" class="w-full max-w-[260px] h-auto rounded-lg shadow-2xl bg-white cursor-pointer"></canvas>
+            </div>
+
+            <!-- Download A4 Sheet Button (No Print Button — Mobile Direct Download for PC Print) -->
+            <button id="downloadA4Btn" type="button" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:brightness-110 active:scale-[0.99] text-xs font-extrabold text-white inline-flex items-center justify-center gap-2 shadow-xl shadow-indigo-900/40 transition">
+              <i data-lucide="file-down" class="w-4 h-4"></i> Download A4 Sheet (300 DPI HD)
+            </button>
+          </div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const DEFAULT_WORKER_URL = 'https://raspy-tooth-cdbe.honey923479.workers.dev';
+      const STORAGE_KEY = 'passport_pro_worker_url_v1';
+      const MAX_PHOTOS_PER_A4 = 36; // 6 columns x 6 rows at accurate passport aspect ratio
+
+      // Exact Backend Restoration Prompt locked silently inside JS (Zero prompt input shown to user)
+      const PASSPORT_PROMPT = `Act as an expert professional photo restorer. Enhance this low-quality, blurry mobile phone picture of a physical passport photo and convert it into a studio-quality Ultra-HD (4K) image.
+1. Facial Analysis & Retention (CRITICAL): Meticulously analyze the face. You MUST retain the exact identity, bone structure, and expression of the original person. Do not AI-generate or alter real facial features.
+2. Enhancement & Cleanup: Remove all camera blur, pixelation, noise, and low-quality artifacts. Restore sharp, clear facial details while keeping the skin texture 100% natural (avoid the plastic/artificial AI look). Clean up minor dust, scratches, or small spots on the photo, but do not change the core facial structure.
+3. Cropping & Alignment: Strictly crop the image to standard passport photo dimensions. Completely remove all unnecessary external surroundings (e.g., tables, hands, or original photo borders). Center the subject perfectly.
+4. Background Replacement (CRITICAL): Cleanly extract the subject and completely replace the background with a solid, standard "Passport Blue" color. Do NOT use a white background. Ensure the edges around the hair and shoulders are perfectly masked and blend smoothly with the solid blue background.
+Final Result: A flawless, ultra-sharp, professionally scanned-looking passport photo featuring the exact original person against a clear, solid blue background.`;
+
+      const state = {
+        workerUrl: DEFAULT_WORKER_URL,
+        inputBase64: null,
+        inputDataUrl: null,
+        resultDataUrl: null,
+        resultImgObj: null,
+        qty: 6,
+        busy: false,
+        modalMode: 'single', // 'single' | 'a4'
+      };
+
+      const el = {
+        toastContainer: document.getElementById('toastContainer'),
+        galleryInput: document.getElementById('galleryInput'),
+        cameraInput: document.getElementById('cameraInput'),
+        autoGenToggle: document.getElementById('autoGenToggle'),
+        emptyUploadView: document.getElementById('emptyUploadView'),
+        selectedPhotoView: document.getElementById('selectedPhotoView'),
+        sourcePreviewImg: document.getElementById('sourcePreviewImg'),
+        sourceMetaText: document.getElementById('sourceMetaText'),
+        pickGalleryBtn: document.getElementById('pickGalleryBtn'),
+        pickCameraBtn: document.getElementById('pickCameraBtn'),
+        changePhotoBtn: document.getElementById('changePhotoBtn'),
+        clearPhotoBtn: document.getElementById('clearPhotoBtn'),
+        loadingOverlay: document.getElementById('loadingOverlay'),
+        generateBtn: document.getElementById('generateBtn'),
+        errorBox: document.getElementById('errorBox'),
+
+        resultSection: document.getElementById('resultSection'),
+        resultImg: document.getElementById('resultImg'),
+        resultImageWrapper: document.getElementById('resultImageWrapper'),
+        genTimeBadge: document.getElementById('genTimeBadge'),
+        downloadSingleBtn: document.getElementById('downloadSingleBtn'),
+        openPopupBtn: document.getElementById('openPopupBtn'),
+
+        a4Toggle: document.getElementById('a4Toggle'),
+        a4Body: document.getElementById('a4Body'),
+        qtyInput: document.getElementById('qtyInput'),
+        qtyMinusBtn: document.getElementById('qtyMinusBtn'),
+        qtyPlusBtn: document.getElementById('qtyPlusBtn'),
+        a4LimitNote: document.getElementById('a4LimitNote'),
+        a4LayoutSummary: document.getElementById('a4LayoutSummary'),
+        a4PreviewCanvas: document.getElementById('a4PreviewCanvas'),
+        downloadA4Btn: document.getElementById('downloadA4Btn'),
+
+        previewModal: document.getElementById('previewModal'),
+        modalTitle: document.getElementById('modalTitle'),
+        modalImg: document.getElementById('modalImg'),
+        modalDownloadBtn: document.getElementById('modalDownloadBtn'),
+        closeModalBtn: document.getElementById('closeModalBtn'),
+
+        settingsModal: document.getElementById('settingsModal'),
+        openSettingsBtn: document.getElementById('openSettingsBtn'),
+        closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+        workerUrlInput: document.getElementById('workerUrlInput'),
+        saveSettingsBtn: document.getElementById('saveSettingsBtn'),
+      };
+
+      function showToast(msg, type = 'info') {
+        const styles = {
+          info: 'bg-brand-card2 border-indigo-500/40 text-slate-100',
+          success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-100',
+          error: 'bg-rose-950/95 border-rose-500/50 text-rose-100',
+          warn: 'bg-amber-950/95 border-amber-500/50 text-amber-100',
+        };
+        const d = document.createElement('div');
+        d.className = `pointer-events-auto px-4 py-2.5 rounded-2xl border text-xs font-semibold text-center shadow-2xl transition-opacity ${styles[type] || styles.info}`;
+        d.textContent = msg;
+        el.toastContainer.appendChild(d);
+        setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 250); }, 2800);
+      }
+
+      // Crash-free Direct Download (uses pure data:image/jpeg;base64 so Android WebViews & Chrome never crash)
+      function triggerDownload(dataUrl, filename) {
+        if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+          showToast('Image ready nahi hai', 'error');
+          return;
+        }
+        try {
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = filename || 'passport-photo.jpg';
+          a.rel = 'noopener';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showToast(`Downloading: ${filename}`, 'success');
+        } catch (err) {
+          showToast('Download failed — image par long-press karke Save karo', 'warn');
+        }
+      }
+
+      // Resize input image <= 496px JPEG (Required for Cloudflare FLUX.2 Klein 4B)
+      function processSelectedFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('Sirf photo (JPG/PNG) select karo', 'warn');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 496;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+
+            state.inputDataUrl = dataUrl;
+            state.inputBase64 = dataUrl.split(',')[1];
+            el.sourcePreviewImg.src = dataUrl;
+            el.sourceMetaText.textContent = `${w}x${h} optimized · Ready`;
+            el.emptyUploadView.classList.add('hidden');
+            el.selectedPhotoView.classList.remove('hidden');
+            el.generateBtn.disabled = false;
+            el.errorBox.classList.add('hidden');
+
+            if (el.autoGenToggle.checked) {
+              generatePassportPhoto();
+            }
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function resetPhoto() {
+        state.inputBase64 = null;
+        state.inputDataUrl = null;
+        el.galleryInput.value = '';
+        el.cameraInput.value = '';
+        el.emptyUploadView.classList.remove('hidden');
+        el.selectedPhotoView.classList.add('hidden');
+        el.generateBtn.disabled = true;
+        el.errorBox.classList.add('hidden');
+      }
+
+      async function generatePassportPhoto() {
+        if (!state.inputBase64 || state.busy) return;
+        state.busy = true;
+        el.loadingOverlay.classList.remove('hidden');
+        el.generateBtn.disabled = true;
+        el.errorBox.classList.add('hidden');
+
+        const url = state.workerUrl.replace(/\/+$/, '');
+        const t0 = performance.now();
+
+        try {
+          const res = await fetch(`${url}/edit`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              prompt: PASSPORT_PROMPT,
+              imageBase64: state.inputBase64,
+              width: 768,
+              height: 1024,
+            }),
+          });
+          const ms = Math.round(performance.now() - t0);
+          const raw = await res.text();
+          let data = null;
+          try { data = JSON.parse(raw); } catch (e) {}
+
+          if (!res.ok || data?.error) {
+            throw new Error(data?.error || `HTTP ${res.status}: ${raw.slice(0, 260)}`);
+          }
+          if (!data?.image) {
+            throw new Error('Server ne image return nahi ki. Dobara try karo.');
+          }
+
+          const src = data.image.startsWith('data:') ? data.image : `data:image/jpeg;base64,${data.image}`;
+          state.resultDataUrl = src;
+          el.resultImg.src = src;
+          el.genTimeBadge.textContent = `${(ms / 1000).toFixed(1)}s`;
+
+          // Load Image object for crisp A4 Canvas rendering
+          const loadedImg = new Image();
+          loadedImg.onload = () => {
+            state.resultImgObj = loadedImg;
+            el.resultSection.classList.remove('hidden');
+            renderA4Canvas(el.a4PreviewCanvas, 496, 702, state.qty);
+            showToast('Passport Photo Ready!', 'success');
+            openPopup('single');
+          };
+          loadedImg.src = src;
+        } catch (err) {
+          el.errorBox.textContent = err.message || 'Generation failed';
+          el.errorBox.classList.remove('hidden');
+          showToast('Error aaya — niche message dekho', 'error');
+        } finally {
+          state.busy = false;
+          el.loadingOverlay.classList.add('hidden');
+          el.generateBtn.disabled = !state.inputBase64;
+        }
+      }
+
+      // Draw exact A4 sheet (210x297mm proportion, 6 photos per row, max 36 photos, 35:45 passport crop)
+      function renderA4Canvas(canvas, W, H, count) {
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+        if (!state.resultImgObj) return;
+
+        const qty = Math.max(1, Math.min(MAX_PHOTOS_PER_A4, count));
+        const cols = 6;
+        // Scale factor relative to 300 DPI A4 (2480 x 3508)
+        const s = W / 2480;
+        const marginX = Math.round(70 * s);
+        const marginY = Math.round(85 * s);
+        const gapX = Math.round(24 * s);
+        const gapY = Math.round(30 * s);
+        const cellW = Math.round(370 * s); // 6*370 + 5*24 + 2*70 = 2480 exact!
+        const cellH = Math.round(476 * s); // Exact 35:45 Indian passport ratio!
+
+        const img = state.resultImgObj;
+        const targetRatio = 35 / 45;
+        const srcRatio = img.width / img.height;
+        let sx = 0, sy = 0, sw = img.width, sh = img.height;
+        if (srcRatio > targetRatio) {
+          sw = img.height * targetRatio;
+          sx = (img.width - sw) / 2;
+        } else {
+          sh = img.width / targetRatio;
+          sy = (img.height - sh) / 2;
+        }
+
+        for (let i = 0; i < qty; i++) {
+          const r = Math.floor(i / cols);
+          const c = i % cols;
+          const x = marginX + c * (cellW + gapX);
+          const y = marginY + r * (cellH + gapY);
+
+          ctx.drawImage(img, sx, sy, sw, sh, x, y, cellW, cellH);
+
+          // Crisp thin cut border
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = Math.max(1, Math.round(2 * s));
+          ctx.strokeRect(x, y, cellW, cellH);
+        }
+      }
+
+      function generateHighResA4DataUrl() {
+        const hiCanvas = document.createElement('canvas');
+        hiCanvas.width = 2480;  // Exact A4 width @ 300 DPI (210mm)
+        hiCanvas.height = 3508; // Exact A4 height @ 300 DPI (297mm)
+        renderA4Canvas(hiCanvas, 2480, 3508, state.qty);
+        return hiCanvas.toDataURL('image/jpeg', 0.96);
+      }
+
+      function setQuantity(val, showLimitWarning = false) {
+        let n = parseInt(val, 10);
+        if (isNaN(n) || n < 1) n = 1;
+        if (n > MAX_PHOTOS_PER_A4) {
+          n = MAX_PHOTOS_PER_A4;
+          el.a4LimitNote.classList.remove('hidden');
+          if (showLimitWarning) showToast('Maximum 36 photos ek A4 page par print ho sakte hain', 'warn');
+        } else {
+          el.a4LimitNote.classList.add('hidden');
+        }
+        state.qty = n;
+        el.qtyInput.value = n;
+
+        const rows = Math.ceil(n / 6);
+        el.a4LayoutSummary.textContent = `${n} photo${n > 1 ? 's' : ''} (${rows} line${rows > 1 ? 's' : ''})`;
+
+        document.querySelectorAll('.qty-chip').forEach((chip) => {
+          const active = parseInt(chip.dataset.qty, 10) === n;
+          chip.classList.toggle('bg-indigo-600', active);
+          chip.classList.toggle('text-white', active);
+          chip.classList.toggle('bg-white/6', !active);
+          chip.classList.toggle('text-slate-300', !active);
+        });
+
+        if (state.resultImgObj) {
+          renderA4Canvas(el.a4PreviewCanvas, 496, 702, n);
+        }
+      }
+
+      function openPopup(mode) {
+        if (!state.resultDataUrl) return;
+        state.modalMode = mode;
+        if (mode === 'a4') {
+          el.modalTitle.textContent = `A4 Sheet (${state.qty} Photos · 300 DPI)`;
+          el.modalImg.src = el.a4PreviewCanvas.toDataURL('image/jpeg', 0.92);
+        } else {
+          el.modalTitle.textContent = 'Ultra-HD Passport Photo';
+          el.modalImg.src = state.resultDataUrl;
+        }
+        el.previewModal.classList.remove('hidden');
+        el.previewModal.classList.add('flex');
+      }
+
+      function closePopup() {
+        el.previewModal.classList.add('hidden');
+        el.previewModal.classList.remove('flex');
+      }
+
+      // Event Listeners
+      el.pickGalleryBtn.addEventListener('click', () => el.galleryInput.click());
+      el.pickCameraBtn.addEventListener('click', () => el.cameraInput.click());
+      el.changePhotoBtn.addEventListener('click', () => el.galleryInput.click());
+      el.clearPhotoBtn.addEventListener('click', resetPhoto);
+
+      el.galleryInput.addEventListener('change', (e) => { if (e.target.files?.[0]) processSelectedFile(e.target.files[0]); });
+      el.cameraInput.addEventListener('change', (e) => { if (e.target.files?.[0]) processSelectedFile(e.target.files[0]); });
+
+      el.generateBtn.addEventListener('click', generatePassportPhoto);
+
+      el.downloadSingleBtn.addEventListener('click', () => {
+        if (state.resultDataUrl) triggerDownload(state.resultDataUrl, `passport-photo-${Date.now()}.jpg`);
+      });
+
+      el.openPopupBtn.addEventListener('click', () => openPopup('single'));
+      el.resultImageWrapper.addEventListener('click', () => openPopup('single'));
+      el.a4PreviewCanvas.addEventListener('click', () => openPopup('a4'));
+
+      el.closeModalBtn.addEventListener('click', closePopup);
+      el.previewModal.addEventListener('click', (e) => { if (e.target === el.previewModal) closePopup(); });
+      el.modalDownloadBtn.addEventListener('click', () => {
+        if (state.modalMode === 'a4') {
+          const hiUrl = generateHighResA4DataUrl();
+          triggerDownload(hiUrl, `passport-A4-${state.qty}pcs-300dpi.jpg`);
+        } else if (state.resultDataUrl) {
+          triggerDownload(state.resultDataUrl, `passport-photo-${Date.now()}.jpg`);
+        }
+      });
+
+      el.a4Toggle.addEventListener('change', () => {
+        el.a4Body.classList.toggle('hidden', !el.a4Toggle.checked);
+      });
+
+      el.qtyMinusBtn.addEventListener('click', () => setQuantity(state.qty - 1, false));
+      el.qtyPlusBtn.addEventListener('click', () => setQuantity(state.qty + 1, true));
+      el.qtyInput.addEventListener('input', () => {
+        if (el.qtyInput.value === '') return;
+        setQuantity(el.qtyInput.value, true);
+      });
+      el.qtyInput.addEventListener('blur', () => setQuantity(el.qtyInput.value || 6, false));
+
+      document.querySelectorAll('.qty-chip').forEach((chip) => {
+        chip.addEventListener('click', () => setQuantity(chip.dataset.qty, false));
+      });
+
+      el.downloadA4Btn.addEventListener('click', () => {
+        if (!state.resultImgObj) return;
+        const hiUrl = generateHighResA4DataUrl();
+        triggerDownload(hiUrl, `passport-A4-${state.qty}pcs-300dpi.jpg`);
+      });
+
+      // Settings Modal
+      el.openSettingsBtn.addEventListener('click', () => {
+        el.workerUrlInput.value = state.workerUrl;
+        el.settingsModal.classList.remove('hidden');
+        el.settingsModal.classList.add('flex');
+      });
+      el.closeSettingsBtn.addEventListener('click', () => {
+        el.settingsModal.classList.add('hidden');
+        el.settingsModal.classList.remove('flex');
+      });
+      el.settingsModal.addEventListener('click', (e) => {
+        if (e.target === el.settingsModal) {
+          el.settingsModal.classList.add('hidden');
+          el.settingsModal.classList.remove('flex');
+        }
+      });
+      el.saveSettingsBtn.addEventListener('click', () => {
+        const val = el.workerUrlInput.value.trim().replace(/\/+$/, '');
+        if (val) {
+          state.workerUrl = val;
+          try { localStorage.setItem(STORAGE_KEY, val); } catch (e) {}
+          showToast('Worker URL saved', 'success');
+        }
+        el.settingsModal.classList.add('hidden');
+        el.settingsModal.classList.remove('flex');
+      });
+
+      // Init
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) state.workerUrl = saved;
+      } catch (e) {}
+      lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
