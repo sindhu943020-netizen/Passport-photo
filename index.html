@@ -1,0 +1,1697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#5465FF" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>PassportPro KE — Offline Studio Passport Photo &amp; A4 Print</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='4' y='4' width='92' height='92' rx='28' fill='%235465FF'/%3E%3Cpath d='M25 28h9v44h-9zm9 22l16-22h25v8H54l-10 14 10 14h21v8H50L34 50zm25-4h16v8H59z' fill='%23FFFFFF'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --surface-2: #f2f3f8;
+      --ink: #0d0e12;
+      --muted: #5a6070;
+      --indigo: #5465ff;
+      --indigo-dark: #3b4be0;
+      --lime: #c4f135;
+      --border: #14151a;
+      --danger: #e11d48;
+      --success: #059669;
+      --radius: 20px;
+      --card-shadow: 0 7px 0 var(--indigo);
+      --btn-shadow: 0 4px 0 var(--border);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Montserrat', system-ui, sans-serif;
+    }
+
+    /* Top Sticky Editorial Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-bottom: 2px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .brand-title {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 900;
+      font-size: 18px;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .badge-lime {
+      background: var(--lime);
+      color: var(--ink);
+      border: 1.6px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: 10.5px;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Main Container */
+    .wrap {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 16px 14px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--card-shadow);
+      padding: 18px;
+    }
+
+    .card.ink-shadow {
+      box-shadow: 0 7px 0 var(--border);
+    }
+
+    /* Engine Switcher Bar */
+    .engine-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1.6px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 10px;
+    }
+
+    .engine-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .engine-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 9px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .engine-btn.active {
+      background: var(--indigo);
+      color: #fff;
+      box-shadow: 0 3px 0 var(--border);
+    }
+
+    .engine-btn strong {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .engine-btn span {
+      font-size: 10.5px;
+      font-weight: 600;
+      opacity: 0.85;
+    }
+
+    /* Hero Upload Card */
+    .hero {
+      text-align: center;
+      padding: 24px 18px;
+    }
+
+    .hero-icon-box {
+      width: 82px;
+      height: 82px;
+      margin: 0 auto 14px;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      margin: 0 0 18px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn {
+      appearance: none;
+      width: 100%;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: var(--btn-shadow);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 var(--border);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-indigo {
+      background: var(--indigo);
+      color: #fff;
+    }
+
+    .btn-ink {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .btn-lime {
+      background: var(--lime);
+      color: var(--ink);
+    }
+
+    .btn-soft {
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+
+    .btn-mini {
+      appearance: none;
+      border: 1.6px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .pills-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 7px;
+      margin-top: 16px;
+    }
+
+    .pill {
+      background: var(--surface-2);
+      border: 1.4px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* Processing Box */
+    .processing-box {
+      text-align: center;
+      padding: 32px 18px;
+    }
+
+    .spinner {
+      width: 46px;
+      height: 46px;
+      border: 4.5px solid var(--surface-2);
+      border-top-color: var(--indigo);
+      border-radius: 50%;
+      margin: 0 auto 16px;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .prog-track {
+      width: 100%;
+      height: 10px;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 14px;
+    }
+
+    .prog-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--indigo);
+      transition: width 0.25s ease;
+    }
+
+    /* Studio Preview Section */
+    .sec-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .sec-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .sec-sub {
+      margin: 3px 0 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--indigo);
+    }
+
+    .preview-frame {
+      width: 204px;
+      max-width: 100%;
+      margin: 0 auto 16px;
+      padding: 8px;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 10px 24px rgba(13, 14, 18, 0.12);
+    }
+
+    .preview-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 35 / 45;
+      object-fit: cover;
+      border-radius: 6px;
+    }
+
+    .ctrl-label {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      margin: 14px 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .quality-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .q-btn {
+      appearance: none;
+      border: 1.6px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      border-radius: 11px;
+      padding: 9px 6px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .q-btn.active {
+      background: var(--indigo);
+      color: #fff;
+      box-shadow: 0 3px 0 var(--border);
+    }
+
+    /* Swatches */
+    .swatches {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+
+    .swatches::-webkit-scrollbar {
+      display: none;
+    }
+
+    .swatch-chip {
+      appearance: none;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1.6px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .swatch-chip.active {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .swatch-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .swatch-chip.active .swatch-dot {
+      border-color: #fff;
+    }
+
+    /* Toggle Row */
+    .toggle-row {
+      margin: 14px 0 16px;
+      background: var(--surface-2);
+      border: 1.6px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .toggle-row span {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .switch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider-pill {
+      position: absolute;
+      inset: 0;
+      background: #cbd5e1;
+      border: 1.6px solid var(--border);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .slider-pill::before {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      top: 2px;
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+
+    .switch input:checked + .slider-pill {
+      background: var(--indigo);
+    }
+
+    .switch input:checked + .slider-pill::before {
+      transform: translateX(19px);
+    }
+
+    /* A4 Sheet Section */
+    .qty-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .qty-step-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: 1.8px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-size: 22px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qty-step-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .qty-readout {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 19px;
+      font-weight: 900;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .preset-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 8px 0;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .preset-btn.active {
+      background: var(--indigo);
+      color: #fff;
+    }
+
+    /* Live A4 Preview Box */
+    .a4-shell {
+      background: var(--surface-2);
+      border: 1.8px solid var(--border);
+      border-radius: 16px;
+      padding: 10px;
+      margin-bottom: 14px;
+    }
+
+    .a4-paper {
+      width: 100%;
+      aspect-ratio: 210 / 297;
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .a4-canvas-live {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Line Position Up/Down Slider */
+    .pos-box {
+      background: var(--surface-2);
+      border: 1.6px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 14px;
+      margin-bottom: 14px;
+    }
+
+    .pos-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+
+    .pos-head span:last-child {
+      color: var(--indigo);
+    }
+
+    input[type="range"].studio-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: #d4d8f0;
+      outline: none;
+      border: 1px solid var(--border);
+    }
+
+    input[type="range"].studio-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--indigo);
+      border: 2px solid var(--border);
+      cursor: pointer;
+      box-shadow: 0 2px 0 var(--border);
+    }
+
+    /* Error / Toast */
+    .error-banner {
+      background: #fff1f2;
+      border: 1.8px solid var(--danger);
+      color: var(--danger);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      display: none;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%) translateY(90px);
+      background: var(--ink);
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 14px;
+      border: 1.6px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 90;
+      max-width: 92vw;
+      text-align: center;
+      transition: transform 0.25s ease;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Native 1:1 A4 Print Support (USB OTG / Wi-Fi Android PrintManager) */
+    #printStage {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+      body > *:not(#printStage) {
+        display: none !important;
+      }
+      #printStage {
+        display: block !important;
+        width: 210mm;
+        height: 297mm;
+        margin: 0;
+        padding: 0;
+      }
+      #printStage img {
+        display: block;
+        width: 210mm;
+        height: 297mm;
+        object-fit: contain;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Header with Vector-Crisp KE Squircle Logo -->
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-logo" viewBox="0 0 100 100" aria-label="KE Logo">
+        <path d="M50 3C81 3 97 19 97 50C97 81 81 97 50 97C19 97 3 81 3 50C3 19 19 3 50 3Z" fill="#5465FF" />
+        <path d="M25 28H34V72H25V28ZM34 50L50 28H75V36H54L44 50L54 64H75V72H50L34 50ZM59 46H75V54H59V46Z" fill="#FFFFFF" />
+      </svg>
+      <div>
+        <div class="brand-title">PassportPro</div>
+        <div class="brand-sub">KE Studio • 35×45 mm • 300 DPI</div>
+      </div>
+    </div>
+    <div class="badge-lime" id="cacheBadge">1-SEC AI READY</div>
+  </header>
+
+  <main class="wrap">
+    <!-- Hidden Native Photo Pickers (Photos Only — No File Manager) -->
+    <input type="file" id="galleryInput" accept="image/*" class="hidden" />
+    <input type="file" id="cameraInput" accept="image/*" capture="user" class="hidden" />
+
+    <!-- Dual-Engine Selector (Instant 244KB vs Pro ISNet Hair Cutout) -->
+    <section class="engine-bar" aria-label="AI Engine Mode">
+      <div class="engine-tabs">
+        <button type="button" class="engine-btn active" id="engineFastBtn">
+          <strong>Fast Studio (1s)</strong>
+          <span>244 KB • Instant Load</span>
+        </button>
+        <button type="button" class="engine-btn" id="engineProBtn">
+          <strong>Pro Hair Cutout</strong>
+          <span>ISNet HD • 1x Cache</span>
+        </button>
+      </div>
+    </section>
+
+    <div class="error-banner" id="errorBanner"></div>
+
+    <!-- Step 1: Hero Upload Card -->
+    <section class="card hero" id="heroSection">
+      <div class="hero-icon-box">
+        <svg viewBox="0 0 100 100" width="60" height="60" aria-hidden="true">
+          <path d="M50 3C81 3 97 19 97 50C97 81 81 97 50 97C19 97 3 81 3 50C3 19 19 3 50 3Z" fill="#5465FF" />
+          <path d="M25 28H34V72H25V28ZM34 50L50 28H75V36H54L44 50L54 64H75V72H50L34 50ZM59 46H75V54H59V46Z" fill="#FFFFFF" />
+        </svg>
+      </div>
+      <h1>Studio Passport Photo<br />Ek Click Mein</h1>
+      <p>Auto Face Analysis • Clean Passport Blue BG • Studio HD Sharpness • 300 DPI A4 Print Sheet</p>
+      <div class="btn-stack">
+        <button type="button" class="btn btn-indigo" id="heroGalleryBtn">
+          <span>Gallery se Photo Chunein</span>
+        </button>
+        <button type="button" class="btn btn-soft" id="heroCameraBtn">
+          <span>Camera se Photo Khinchein</span>
+        </button>
+      </div>
+      <div class="pills-row">
+        <span class="pill">100% Real Face</span>
+        <span class="pill">6 Photos / Line</span>
+        <span class="pill">Direct A4 Print</span>
+      </div>
+    </section>
+
+    <!-- Processing Progress Card -->
+    <section class="card processing-box hidden" id="processingSection">
+      <div class="spinner"></div>
+      <h2 class="sec-title" id="procTitle">Studio AI Kaam Kar Raha Hai</h2>
+      <p class="sec-sub" id="procSubtitle">Face analyse ho raha hai...</p>
+      <div class="prog-track">
+        <div class="prog-fill" id="procFill"></div>
+      </div>
+    </section>
+
+    <!-- Step 2: Single Passport Photo Preview & Controls -->
+    <section class="card hidden" id="resultSection">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title">Passport Photo Ready</h2>
+          <p class="sec-sub" id="faceStatusNote">Face Verified • Studio Aligned</p>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn-mini" id="changeGalleryBtn">Change</button>
+          <button type="button" class="btn-mini" id="changeCameraBtn">Cam</button>
+        </div>
+      </div>
+
+      <div class="preview-frame">
+        <img id="singlePreviewImg" alt="Studio Passport Photo Preview" />
+      </div>
+
+      <div class="ctrl-label">
+        <span>Studio Quality Boost</span>
+        <span style="color:var(--indigo); font-size:11px;">Real Face Preserved</span>
+      </div>
+      <div class="quality-grid">
+        <button type="button" class="q-btn" data-quality="0">Natural</button>
+        <button type="button" class="q-btn active" data-quality="1">Studio HD</button>
+        <button type="button" class="q-btn" data-quality="2">Ultra Crisp</button>
+      </div>
+
+      <div class="ctrl-label">
+        <span>Background Color</span>
+        <span id="bgNameReadout" style="color:var(--muted); font-size:11px;">Passport Blue</span>
+      </div>
+      <div class="swatches" id="swatchRow"></div>
+
+      <div class="toggle-row">
+        <span>Medium Black Border</span>
+        <label class="switch">
+          <input type="checkbox" id="borderToggle" checked />
+          <span class="slider-pill"></span>
+        </label>
+      </div>
+
+      <button type="button" class="btn btn-ink" id="downloadSingleBtn">
+        <span>Save Single HD Photo (Gallery)</span>
+      </button>
+    </section>
+
+    <!-- Step 3: Exact 300 DPI A4 Print Sheet Studio -->
+    <section class="card ink-shadow hidden" id="a4Section">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title">A4 Print Sheet (300 DPI)</h2>
+          <p class="sec-sub" style="color:var(--muted);">6 photos/line • Max 36 ek A4 page par</p>
+        </div>
+        <div class="badge-lime" id="linesBadge">6 (1 line)</div>
+      </div>
+
+      <div class="qty-bar">
+        <button type="button" class="qty-step-btn" id="qtyMinusBtn" aria-label="Decrease photos">−</button>
+        <div class="qty-readout" id="qtyReadout">6 Photos</div>
+        <button type="button" class="qty-step-btn" id="qtyPlusBtn" aria-label="Increase photos">+</button>
+      </div>
+
+      <div class="preset-grid" id="presetGrid">
+        <button type="button" class="preset-btn active" data-qty="6">6</button>
+        <button type="button" class="preset-btn" data-qty="12">12</button>
+        <button type="button" class="preset-btn" data-qty="18">18</button>
+        <button type="button" class="preset-btn" data-qty="24">24</button>
+        <button type="button" class="preset-btn" data-qty="30">30</button>
+        <button type="button" class="preset-btn" data-qty="36">36</button>
+      </div>
+
+      <div class="a4-shell">
+        <div class="a4-paper">
+          <canvas id="a4PreviewCanvas" class="a4-canvas-live" width="620" height="877"></canvas>
+        </div>
+      </div>
+
+      <div class="pos-box">
+        <div class="pos-head">
+          <span>Line Position (Up / Down)</span>
+          <span id="posReadout">Top (0%)</span>
+        </div>
+        <input type="range" id="posSlider" class="studio-range" min="0" max="100" value="0" />
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn btn-indigo" id="downloadA4Btn">
+          <span>Save A4 HD</span>
+        </button>
+        <button type="button" class="btn btn-lime" id="printA4Btn">
+          <span>Print A4</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <div id="printStage"><img id="printImg" alt="A4 Passport Print Sheet" /></div>
+  <div class="toast" id="toastEl"></div>
+
+  <script type="module">
+    // -----------------------------------------------------------------------
+    // PWA Manifest & Service Worker Registration (Active on GitHub Pages HTTPS)
+    // -----------------------------------------------------------------------
+    (function setupPwa() {
+      try {
+        if (window.location.protocol === 'https:' && !window.location.hostname.includes('googleusercontent')) {
+          const manifestLink = document.createElement('link');
+          manifestLink.rel = 'manifest';
+          manifestLink.href = './manifest.json';
+          document.head.appendChild(manifestLink);
+
+          if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js').then(() => {
+              const badge = document.getElementById('cacheBadge');
+              if (badge) badge.textContent = 'OFFLINE CACHED';
+            }).catch(() => {});
+          }
+        }
+      } catch (_) {}
+    })();
+
+    // -----------------------------------------------------------------------
+    // Constants & App State
+    // -----------------------------------------------------------------------
+    const SINGLE_W = 826;
+    const SINGLE_H = 1063;
+    const A4_W = 2480;
+    const A4_H = 3508;
+    const PHOTOS_PER_ROW = 6;
+    const MAX_PHOTOS = 36;
+    const TILE_W = 370;
+    const TILE_H = 476;
+    const MARGIN_X = 70;
+    const BASE_MARGIN_Y = 85;
+    const GAP_X = 24;
+    const GAP_Y = 30;
+
+    const SWATCHES = [
+      { name: 'Passport Blue', hex: '#006BFF', rgb: [0, 107, 255] },
+      { name: 'Sky Blue', hex: '#2EA8FF', rgb: [46, 168, 255] },
+      { name: 'Royal Navy', hex: '#1E40AF', rgb: [30, 64, 175] },
+      { name: 'Pure White', hex: '#FFFFFF', rgb: [255, 255, 255] },
+      { name: 'Studio Grey', hex: '#E5E7EB', rgb: [229, 231, 235] },
+      { name: 'Maroon Red', hex: '#B91C1C', rgb: [185, 28, 28] },
+    ];
+
+    const state = {
+      engine: 'fast', // 'fast' (MediaPipe 244KB) | 'pro' (ISNet quint8 1x cache)
+      lastImageBitmap: null,
+      baseCutoutRgba: null, // Uint8ClampedArray (SINGLE_W * SINGLE_H * 4)
+      singleDataUrl: null,
+      singleCanvas: null,
+      quality: 1, // 0 Natural, 1 Studio HD, 2 Ultra Crisp
+      bgIndex: 0, // Default #006BFF Passport Blue
+      addBorder: true,
+      quantity: 6,
+      linePos: 0, // 0..100
+      busy: false,
+    };
+
+    // Cached ML instances (loaded once per session, cached in browser across refreshes)
+    let mpVision = null;
+    let faceDetector = null;
+    let selfieSegmenter = null;
+    let imglyRemoveBg = null;
+
+    // DOM refs
+    const els = {
+      galleryInput: document.getElementById('galleryInput'),
+      cameraInput: document.getElementById('cameraInput'),
+      engineFastBtn: document.getElementById('engineFastBtn'),
+      engineProBtn: document.getElementById('engineProBtn'),
+      errorBanner: document.getElementById('errorBanner'),
+      heroSection: document.getElementById('heroSection'),
+      processingSection: document.getElementById('processingSection'),
+      resultSection: document.getElementById('resultSection'),
+      a4Section: document.getElementById('a4Section'),
+      procTitle: document.getElementById('procTitle'),
+      procSubtitle: document.getElementById('procSubtitle'),
+      procFill: document.getElementById('procFill'),
+      faceStatusNote: document.getElementById('faceStatusNote'),
+      singlePreviewImg: document.getElementById('singlePreviewImg'),
+      bgNameReadout: document.getElementById('bgNameReadout'),
+      swatchRow: document.getElementById('swatchRow'),
+      borderToggle: document.getElementById('borderToggle'),
+      linesBadge: document.getElementById('linesBadge'),
+      qtyMinusBtn: document.getElementById('qtyMinusBtn'),
+      qtyPlusBtn: document.getElementById('qtyPlusBtn'),
+      qtyReadout: document.getElementById('qtyReadout'),
+      presetGrid: document.getElementById('presetGrid'),
+      a4PreviewCanvas: document.getElementById('a4PreviewCanvas'),
+      posSlider: document.getElementById('posSlider'),
+      posReadout: document.getElementById('posReadout'),
+      printImg: document.getElementById('printImg'),
+      toastEl: document.getElementById('toastEl'),
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      els.toastEl.textContent = msg;
+      els.toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => els.toastEl.classList.remove('show'), 2800);
+    }
+
+    function showError(msg) {
+      if (!msg) {
+        els.errorBanner.style.display = 'none';
+        return;
+      }
+      els.errorBanner.textContent = msg;
+      els.errorBanner.style.display = 'block';
+    }
+
+    function setProgress(title, subtitle, pct) {
+      els.procTitle.textContent = title;
+      els.procSubtitle.textContent = subtitle;
+      els.procFill.style.width = `${Math.max(4, Math.min(100, pct))}%`;
+    }
+
+    // -----------------------------------------------------------------------
+    // Build Color Swatches UI
+    // -----------------------------------------------------------------------
+    function renderSwatches() {
+      els.swatchRow.innerHTML = '';
+      SWATCHES.forEach((sw, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'swatch-chip' + (idx === state.bgIndex ? ' active' : '');
+        btn.innerHTML = `<span class="swatch-dot" style="background:${sw.hex}"></span><span>${sw.name}</span>`;
+        btn.addEventListener('click', () => {
+          state.bgIndex = idx;
+          els.bgNameReadout.textContent = sw.name;
+          renderSwatches();
+          if (state.baseCutoutRgba) renderStudioSingle();
+        });
+        els.swatchRow.appendChild(btn);
+      });
+    }
+    renderSwatches();
+
+    // -----------------------------------------------------------------------
+    // Load MediaPipe Vision (FaceDetector + 244KB SelfieSegmenter)
+    // -----------------------------------------------------------------------
+    async function ensureMediaPipe() {
+      if (faceDetector && selfieSegmenter) return;
+      const visionMod = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+      const { FilesetResolver, FaceDetector, ImageSegmenter } = visionMod;
+      mpVision = await FilesetResolver.forVisionTasks(
+        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+      );
+
+      if (!faceDetector) {
+        faceDetector = await FaceDetector.createFromOptions(mpVision, {
+          baseOptions: {
+            modelAssetPath:
+              'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',
+          },
+          runningMode: 'IMAGE',
+          minDetectionConfidence: 0.35,
+        });
+      }
+
+      if (!selfieSegmenter) {
+        selfieSegmenter = await ImageSegmenter.createFromOptions(mpVision, {
+          baseOptions: {
+            modelAssetPath:
+              'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite',
+          },
+          runningMode: 'IMAGE',
+          outputCategoryMask: false,
+          outputConfidenceMasks: true,
+        });
+      }
+    }
+
+    async function ensureImglyPro() {
+      if (imglyRemoveBg) return imglyRemoveBg;
+      const mod = await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm');
+      imglyRemoveBg = mod.removeBackground;
+      return imglyRemoveBg;
+    }
+
+    // -----------------------------------------------------------------------
+    // File Picker & Normalized Image Loading
+    // -----------------------------------------------------------------------
+    async function loadFileToCanvas(file) {
+      const url = URL.createObjectURL(file);
+      try {
+        const img = new Image();
+        img.decoding = 'async';
+        await new Promise((res, rej) => {
+          img.onload = res;
+          img.onerror = () => rej(new Error('Photo load nahi ho paya.'));
+          img.src = url;
+        });
+
+        const maxDim = 1400;
+        let w = img.naturalWidth;
+        let h = img.naturalHeight;
+        if (w > maxDim || h > maxDim) {
+          const s = maxDim / Math.max(w, h);
+          w = Math.round(w * s);
+          h = Math.round(h * s);
+        }
+
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, w, h);
+        return c;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // Compute Exact Face-Centered 35:45 Passport Crop
+    // -----------------------------------------------------------------------
+    function computePassportCrop(srcW, srcH, faceBox) {
+      const targetRatio = 35 / 45;
+      let cropW, cropH, cropX, cropY;
+
+      if (faceBox) {
+        const fW = faceBox.width;
+        const fH = faceBox.height;
+        const fCx = faceBox.originX + fW * 0.5;
+
+        // Pro studio framing: face occupies ~45% height, ~21% headroom above forehead for hair
+        cropH = Math.max(fH / 0.45, fW / 0.37);
+        cropW = cropH * targetRatio;
+
+        if (cropW > srcW) {
+          cropW = srcW;
+          cropH = cropW / targetRatio;
+        }
+        if (cropH > srcH) {
+          cropH = srcH;
+          cropW = cropH * targetRatio;
+        }
+
+        cropX = fCx - cropW * 0.5;
+        cropY = faceBox.originY - cropH * 0.22;
+
+        cropX = Math.max(0, Math.min(srcW - cropW, cropX));
+        cropY = Math.max(0, Math.min(srcH - cropH, cropY));
+      } else {
+        if (srcW / srcH > targetRatio) {
+          cropH = srcH;
+          cropW = cropH * targetRatio;
+        } else {
+          cropW = srcW;
+          cropH = cropW / targetRatio;
+        }
+        cropX = (srcW - cropW) * 0.5;
+        cropY = (srcH - cropH) * 0.14;
+      }
+
+      return {
+        x: Math.round(cropX),
+        y: Math.round(cropY),
+        w: Math.max(1, Math.round(cropW)),
+        h: Math.max(1, Math.round(cropH)),
+      };
+    }
+
+    // -----------------------------------------------------------------------
+    // Joint Guided Edge Refinement for MediaPipe 244KB Mask -> Hair-Crisp Matte
+    // -----------------------------------------------------------------------
+    function buildGuidedCutoutFromMediaPipe(cropCanvas, maskFloat, maskW, maskH) {
+      const w = SINGLE_W;
+      const h = SINGLE_H;
+
+      // Upscale confidence mask cleanly to SINGLE_W x SINGLE_H via an offscreen canvas
+      const mCanvas = document.createElement('canvas');
+      mCanvas.width = maskW;
+      mCanvas.height = maskH;
+      const mCtx = mCanvas.getContext('2d');
+      const mData = mCtx.createImageData(maskW, maskH);
+      for (let i = 0; i < maskW * maskH; i++) {
+        const v = Math.max(0, Math.min(255, Math.round(maskFloat[i] * 255)));
+        const o = i * 4;
+        mData.data[o] = v;
+        mData.data[o + 1] = v;
+        mData.data[o + 2] = v;
+        mData.data[o + 3] = 255;
+      }
+      mCtx.putImageData(mData, 0, 0);
+
+      const upMaskCanvas = document.createElement('canvas');
+      upMaskCanvas.width = w;
+      upMaskCanvas.height = h;
+      const upCtx = upMaskCanvas.getContext('2d', { willReadFrequently: true });
+      upCtx.imageSmoothingEnabled = true;
+      upCtx.imageSmoothingQuality = 'high';
+      upCtx.drawImage(mCanvas, 0, 0, w, h);
+      const upMask = upCtx.getImageData(0, 0, w, h).data;
+
+      const rgbData = cropCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+      const out = new Uint8ClampedArray(w * h * 4);
+
+      // Estimate average background border color to suppress edge color spill
+      let bgSumR = 0, bgSumG = 0, bgSumB = 0, bgN = 0;
+      for (let i = 0; i < w * h; i += 5) {
+        if (upMask[i * 4] < 24) {
+          bgSumR += rgbData[i * 4];
+          bgSumG += rgbData[i * 4 + 1];
+          bgSumB += rgbData[i * 4 + 2];
+          bgN++;
+        }
+      }
+      const bgEstR = bgN > 20 ? bgSumR / bgN : 230;
+      const bgEstG = bgN > 20 ? bgSumG / bgN : 230;
+      const bgEstB = bgN > 20 ? bgSumB / bgN : 230;
+
+      // Studio S-curve + background-distance guided trim on transition band
+      for (let i = 0; i < w * h; i++) {
+        const o = i * 4;
+        const r = rgbData[o];
+        const g = rgbData[o + 1];
+        const b = rgbData[o + 2];
+        let m = upMask[o] / 255.0;
+
+        // Tighten soft matte band & use color distance from estimated bg on edge pixels
+        if (m > 0.08 && m < 0.92) {
+          const dr = r - bgEstR;
+          const dg = g - bgEstG;
+          const db = b - bgEstB;
+          const bgDist = Math.sqrt(dr * dr + dg * dg + db * db);
+          // If pixel color is very close to old background, suppress halo cleanly
+          if (bgDist < 34) {
+            m *= (bgDist / 34.0) * 0.72;
+          } else if (bgDist > 68 && m > 0.35) {
+            m = Math.min(1.0, m * 1.15);
+          }
+        }
+
+        const norm = Math.max(0, Math.min(1, (m - 0.19) / (0.80 - 0.19)));
+        const smooth = norm * norm * (3 - 2 * norm);
+
+        out[o] = r;
+        out[o + 1] = g;
+        out[o + 2] = b;
+        out[o + 3] = Math.round(smooth * 255);
+      }
+
+      return out;
+    }
+
+    // -----------------------------------------------------------------------
+    // Main Processing Pipeline (Fast 1s OR Pro ISNet HD)
+    // -----------------------------------------------------------------------
+    async function processSourceCanvas(srcCanvas) {
+      if (state.busy) return;
+      state.busy = true;
+      showError('');
+      els.heroSection.classList.add('hidden');
+      els.resultSection.classList.add('hidden');
+      els.a4Section.classList.add('hidden');
+      els.processingSection.classList.remove('hidden');
+
+      try {
+        setProgress('Face Analyse Ho Raha Hai', 'MediaPipe face detector load ho raha hai...', 18);
+        await ensureMediaPipe();
+
+        // Step 1: Detect primary face for studio-accurate 35x45 crop
+        let primaryFace = null;
+        try {
+          const det = faceDetector.detect(srcCanvas);
+          if (det && det.detections && det.detections.length > 0) {
+            det.detections.sort((a, b) =>
+              (b.boundingBox.width * b.boundingBox.height) - (a.boundingBox.width * a.boundingBox.height)
+            );
+            primaryFace = det.detections[0].boundingBox;
+          }
+        } catch (_) {}
+
+        const crop = computePassportCrop(srcCanvas.width, srcCanvas.height, primaryFace);
+
+        // Draw face-centered 35:45 crop at 826x1063px studio resolution
+        const cropCanvas = document.createElement('canvas');
+        cropCanvas.width = SINGLE_W;
+        cropCanvas.height = SINGLE_H;
+        const cropCtx = cropCanvas.getContext('2d', { willReadFrequently: true });
+        cropCtx.imageSmoothingEnabled = true;
+        cropCtx.imageSmoothingQuality = 'high';
+        cropCtx.drawImage(srcCanvas, crop.x, crop.y, crop.w, crop.h, 0, 0, SINGLE_W, SINGLE_H);
+
+        let cutoutRgba;
+
+        if (state.engine === 'fast') {
+          setProgress('Background Remove Ho Raha Hai', 'Fast Studio AI (244 KB) cutout bana raha hai...', 58);
+          await new Promise((r) => setTimeout(r, 20));
+          const segRes = selfieSegmenter.segment(cropCanvas);
+          const confMask = segRes.confidenceMasks[0];
+          const maskFloat = confMask.getAsFloat32Array();
+          cutoutRgba = buildGuidedCutoutFromMediaPipe(cropCanvas, maskFloat, confMask.width, confMask.height);
+          segRes.close();
+        } else {
+          setProgress('Pro Hair Cutout (ISNet HD)', '1x cached studio hair model load ho raha hai...', 35);
+          const removeBg = await ensureImglyPro();
+          const blob = await new Promise((res) => cropCanvas.toBlob(res, 'image/jpeg', 0.95));
+          const cutoutBlob = await removeBg(blob, {
+            model: 'isnet_quint8',
+            output: { format: 'image/png', quality: 1.0 },
+            progress: (key, current, total) => {
+              if (total > 0) {
+                const pct = Math.round(35 + (current / total) * 52);
+                setProgress('Pro Hair Cutout (ISNet HD)', `Model ready ho raha hai (${Math.round((current / total) * 100)}%)...`, pct);
+              }
+            },
+          });
+
+          const cUrl = URL.createObjectURL(cutoutBlob);
+          try {
+            const cImg = new Image();
+            await new Promise((res, rej) => {
+              cImg.onload = res;
+              cImg.onerror = rej;
+              cImg.src = cUrl;
+            });
+            const tmpC = document.createElement('canvas');
+            tmpC.width = SINGLE_W;
+            tmpC.height = SINGLE_H;
+            const tmpCtx = tmpC.getContext('2d', { willReadFrequently: true });
+            tmpCtx.drawImage(cImg, 0, 0, SINGLE_W, SINGLE_H);
+            cutoutRgba = new Uint8ClampedArray(tmpCtx.getImageData(0, 0, SINGLE_W, SINGLE_H).data);
+          } finally {
+            URL.revokeObjectURL(cUrl);
+          }
+        }
+
+        setProgress('Studio HD Enhance Ho Raha Hai', 'Auto-exposure, skin clarity & DSLR sharpen...', 92);
+        await new Promise((r) => setTimeout(r, 20));
+
+        state.baseCutoutRgba = cutoutRgba;
+        els.faceStatusNote.textContent = primaryFace
+          ? (state.engine === 'fast' ? 'Face Verified • Fast Studio Cutout' : 'Face Verified • Pro ISNet Hair Cutout')
+          : 'Smart Center Crop • Studio Cutout Ready';
+
+        renderStudioSingle();
+
+        els.processingSection.classList.add('hidden');
+        els.resultSection.classList.remove('hidden');
+        els.a4Section.classList.remove('hidden');
+      } catch (err) {
+        console.error(err);
+        els.processingSection.classList.add('hidden');
+        if (!state.baseCutoutRgba) els.heroSection.classList.remove('hidden');
+        else {
+          els.resultSection.classList.remove('hidden');
+          els.a4Section.classList.remove('hidden');
+        }
+        showError('Photo process karne mein error aaya: ' + (err?.message || 'Dobara try karein.'));
+      } finally {
+        state.busy = false;
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // Studio HD Enhancement + Solid BG + Medium Black Border (Instant <120ms)
+    // -----------------------------------------------------------------------
+    function boxBlur3x3(src, w, h) {
+      const tmp = new Float32Array(w * h);
+      const dst = new Float32Array(w * h);
+      for (let y = 0; y < h; y++) {
+        const row = y * w;
+        tmp[row] = src[row];
+        for (let x = 1; x < w - 1; x++) {
+          tmp[row + x] = (src[row + x - 1] + 2 * src[row + x] + src[row + x + 1]) * 0.25;
+        }
+        tmp[row + w - 1] = src[row + w - 1];
+      }
+      for (let x = 0; x < w; x++) {
+        dst[x] = tmp[x];
+        dst[(h - 1) * w + x] = tmp[(h - 1) * w + x];
+      }
+      for (let y = 1; y < h - 1; y++) {
+        const r0 = (y - 1) * w;
+        const r1 = y * w;
+        const r2 = (y + 1) * w;
+        for (let x = 0; x < w; x++) {
+          dst[r1 + x] = (tmp[r0 + x] + 2 * tmp[r1 + x] + tmp[r2 + x]) * 0.25;
+        }
+      }
+      return dst;
+    }
+
+    function renderStudioSingle() {
+      const src = state.baseCutoutRgba;
+      if (!src) return;
+
+      const w = SINGLE_W;
+      const h = SINGLE_H;
+      const total = w * h;
+      const [bgR, bgG, bgB] = SWATCHES[state.bgIndex].rgb;
+
+      // Step 1: Foreground-only brightness & white balance analysis
+      let sumR = 0, sumG = 0, sumB = 0, sumLum = 0, fgN = 0;
+      for (let i = 0; i < total; i += 2) {
+        const o = i * 4;
+        if (src[o + 3] > 200) {
+          const r = src[o], g = src[o + 1], b = src[o + 2];
+          sumR += r;
+          sumG += g;
+          sumB += b;
+          sumLum += 0.299 * r + 0.587 * g + 0.114 * b;
+          fgN++;
+        }
+      }
+
+      const avgR = fgN > 0 ? sumR / fgN : 128;
+      const avgG = fgN > 0 ? sumG / fgN : 128;
+      const avgB = fgN > 0 ? sumB / fgN : 128;
+      const avgGray = (avgR + avgG + avgB) / 3;
+      const avgLum = fgN > 0 ? sumLum / fgN : 128;
+
+      const q = state.quality;
+      const wbStrength = q === 0 ? 0.22 : (q === 1 ? 0.44 : 0.54);
+      const contrastBoost = q === 0 ? 1.04 : (q === 1 ? 1.11 : 1.17);
+      const satBoost = q === 0 ? 1.02 : (q === 1 ? 1.08 : 1.12);
+      const usmAmount = q === 0 ? 0.38 : (q === 1 ? 0.85 : 1.28);
+
+      const gainR = Math.max(0.88, Math.min(1.14, 1 + wbStrength * ((avgGray / Math.max(avgR, 1)) - 1)));
+      const gainG = Math.max(0.90, Math.min(1.10, 1 + wbStrength * ((avgGray / Math.max(avgG, 1)) - 1)));
+      const gainB = Math.max(0.88, Math.min(1.15, 1 + wbStrength * ((avgGray / Math.max(avgB, 1)) - 1)));
+
+      const targetLum = q === 0 ? 132 : 144;
+      let gamma = 1.0;
+      if (avgLum < targetLum) {
+        gamma = Math.max(0.68, Math.min(1.0, Math.log(targetLum / 255) / Math.log(Math.max(avgLum, 36) / 255)));
+      } else if (avgLum > 186) {
+        gamma = 1.07;
+      }
+
+      const lut = new Float32Array(256);
+      for (let v = 0; v < 256; v++) {
+        let n = Math.pow(v / 255, gamma);
+        n = Math.max(0, Math.min(1, (n - 0.5) * contrastBoost + 0.5));
+        lut[v] = n * 255;
+      }
+
+      const fgR = new Float32Array(total);
+      const fgG = new Float32Array(total);
+      const fgB = new Float32Array(total);
+
+      for (let i = 0; i < total; i++) {
+        const o = i * 4;
+        const r = lut[Math.min(255, Math.max(0, Math.round(src[o] * gainR)))];
+        const g = lut[Math.min(255, Math.max(0, Math.round(src[o + 1] * gainG)))];
+        const b = lut[Math.min(255, Math.max(0, Math.round(src[o + 2] * gainB)))];
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        fgR[i] = Math.min(255, Math.max(0, lum + (r - lum) * satBoost));
+        fgG[i] = Math.min(255, Math.max(0, lum + (g - lum) * satBoost));
+        fgB[i] = Math.min(255, Math.max(0, lum + (b - lum) * satBoost));
+      }
+
+      const blurR = boxBlur3x3(fgR, w, h);
+      const blurG = boxBlur3x3(fgG, w, h);
+      const blurB = boxBlur3x3(fgB, w, h);
+
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = w;
+      outCanvas.height = h;
+      const ctx = outCanvas.getContext('2d');
+      const outImgData = ctx.createImageData(w, h);
+      const out = outImgData.data;
+
+      for (let i = 0; i < total; i++) {
+        const o = i * 4;
+        const a = src[o + 3] / 255;
+        if (a <= 0.004) {
+          out[o] = bgR;
+          out[o + 1] = bgG;
+          out[o + 2] = bgB;
+          out[o + 3] = 255;
+          continue;
+        }
+
+        const dR = fgR[i] - blurR[i];
+        const dG = fgG[i] - blurG[i];
+        const dB = fgB[i] - blurB[i];
+        const diffMag = (Math.abs(dR) + Math.abs(dG) + Math.abs(dB)) / 3;
+
+        let sR, sG, sB;
+        if (diffMag < 4.5) {
+          // Smooth mobile sensor noise on flat skin patches
+          sR = fgR[i] * 0.65 + blurR[i] * 0.35;
+          sG = fgG[i] * 0.65 + blurG[i] * 0.35;
+          sB = fgB[i] * 0.65 + blurB[i] * 0.35;
+        } else {
+          // DSLR-crisp micro-sharpening on eyes, eyebrows, hair, collar
+          sR = Math.min(255, Math.max(0, fgR[i] + dR * usmAmount));
+          sG = Math.min(255, Math.max(0, fgG[i] + dG * usmAmount));
+          sB = Math.min(255, Math.max(0, fgB[i] + dB * usmAmount));
+        }
+
+        const invA = 1 - a;
+        out[o] = Math.round(sR * a + bgR * invA);
+        out[o + 1] = Math.round(sG * a + bgG * invA);
+        out[o + 2] = Math.round(sB * a + bgB * invA);
+        out[o + 3] = 255;
+      }
+
+      ctx.putImageData(outImgData, 0, 0);
+
+      // Medium Black Border (10px crisp studio frame)
+      if (state.addBorder) {
+        ctx.strokeStyle = '#0C0C10';
+        ctx.lineWidth = 20; // 10px inside canvas edge
+        ctx.strokeRect(0, 0, w, h);
+      }
+
+      state.singleCanvas = outCanvas;
+      state.singleDataUrl = outCanvas.toDataURL('image/png');
+      els.singlePreviewImg.src = state.singleDataUrl;
+      renderA4LivePreview();
+    }
+
+    // -----------------------------------------------------------------------
+    // Exact 300 DPI A4 Sheet Renderer (Live Preview + Full 2480x3508 Export)
+    // -----------------------------------------------------------------------
+    function drawA4OnCanvas(targetCanvas, targetW, targetH) {
+      const ctx = targetCanvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, targetW, targetH);
+      if (!state.singleCanvas) return;
+
+      const scaleX = targetW / A4_W;
+      const scaleY = targetH / A4_H;
+
+      const tW = TILE_W * scaleX;
+      const tH = TILE_H * scaleY;
+      const mX = MARGIN_X * scaleX;
+      const baseMY = BASE_MARGIN_Y * scaleY;
+      const gX = GAP_X * scaleX;
+      const gY = GAP_Y * scaleY;
+
+      const qty = state.quantity;
+      const rows = Math.ceil(qty / PHOTOS_PER_ROW);
+      const blockH = rows * tH + (rows - 1) * gY;
+      const maxTravel = Math.max(0, targetH - 2 * baseMY - blockH);
+      const startY = baseMY + maxTravel * (state.linePos / 100);
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+
+      for (let i = 0; i < qty; i++) {
+        const r = Math.floor(i / PHOTOS_PER_ROW);
+        const c = i % PHOTOS_PER_ROW;
+        const dx = mX + c * (tW + gX);
+        const dy = startY + r * (tH + gY);
+        ctx.drawImage(state.singleCanvas, dx, dy, tW, tH);
+      }
+    }
+
+    function renderA4LivePreview() {
+      drawA4OnCanvas(els.a4PreviewCanvas, els.a4PreviewCanvas.width, els.a4PreviewCanvas.height);
+
+      const rows = Math.ceil(state.quantity / PHOTOS_PER_ROW);
+      els.qtyReadout.textContent = `${state.quantity} Photos`;
+      els.linesBadge.textContent = `${state.quantity} (${rows} ${rows === 1 ? 'line' : 'lines'})`;
+      els.qtyMinusBtn.disabled = state.quantity <= 1;
+      els.qtyPlusBtn.disabled = state.quantity >= MAX_PHOTOS;
+
+      els.presetGrid.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.qty) === state.quantity);
+      });
+
+      const p = state.linePos;
+      els.posReadout.textContent = p === 0 ? 'Top (0%)' : (p === 100 ? 'Bottom (100%)' : `${p}%`);
+    }
+
+    function buildFull300DpiA4DataUrl() {
+      const fullCanvas = document.createElement('canvas');
+      fullCanvas.width = A4_W;
+      fullCanvas.height = A4_H;
+      drawA4OnCanvas(fullCanvas, A4_W, A4_H);
+      return fullCanvas.toDataURL('image/png');
+    }
+
+    function triggerSafeDownload(dataUrl, filename) {
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    // -----------------------------------------------------------------------
+    // Event Wiring
+    // -----------------------------------------------------------------------
+    async function handleFileSelect(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      ev.target.value = '';
+      if (!file) return;
+      try {
+        const srcCanvas = await loadFileToCanvas(file);
+        state.lastImageBitmap = srcCanvas;
+        await processSourceCanvas(srcCanvas);
+      } catch (err) {
+        showError(err?.message || 'Photo select nahi ho paya.');
+      }
+    }
+
+    els.galleryInput.addEventListener('change', handleFileSelect);
+    els.cameraInput.addEventListener('change', handleFileSelect);
+
+    document.getElementById('heroGalleryBtn').addEventListener('click', () => els.galleryInput.click());
+    document.getElementById('heroCameraBtn').addEventListener('click', () => els.cameraInput.click());
+    document.getElementById('changeGalleryBtn').addEventListener('click', () => els.galleryInput.click());
+    document.getElementById('changeCameraBtn').addEventListener('click', () => els.cameraInput.click());
+
+    els.engineFastBtn.addEventListener('click', () => {
+      if (state.engine === 'fast' || state.busy) return;
+      state.engine = 'fast';
+      els.engineFastBtn.classList.add('active');
+      els.engineProBtn.classList.remove('active');
+      showToast('Fast Studio Mode (1s) selected');
+      if (state.lastImageBitmap) processSourceCanvas(state.lastImageBitmap);
+    });
+
+    els.engineProBtn.addEventListener('click', () => {
+      if (state.engine === 'pro' || state.busy) return;
+      state.engine = 'pro';
+      els.engineProBtn.classList.add('active');
+      els.engineFastBtn.classList.remove('active');
+      showToast('Pro Hair Cutout (ISNet HD) selected');
+      if (state.lastImageBitmap) processSourceCanvas(state.lastImageBitmap);
+    });
+
+    document.querySelectorAll('.q-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.quality = Number(btn.dataset.quality);
+        document.querySelectorAll('.q-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (state.baseCutoutRgba) renderStudioSingle();
+      });
+    });
+
+    els.borderToggle.addEventListener('change', () => {
+      state.addBorder = els.borderToggle.checked;
+      if (state.baseCutoutRgba) renderStudioSingle();
+    });
+
+    els.qtyMinusBtn.addEventListener('click', () => {
+      if (state.quantity > 1) {
+        state.quantity--;
+        renderA4LivePreview();
+      }
+    });
+
+    els.qtyPlusBtn.addEventListener('click', () => {
+      if (state.quantity < MAX_PHOTOS) {
+        state.quantity++;
+        renderA4LivePreview();
+      }
+    });
+
+    els.presetGrid.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.quantity = Number(btn.dataset.qty);
+        renderA4LivePreview();
+      });
+    });
+
+    els.posSlider.addEventListener('input', () => {
+      state.linePos = Number(els.posSlider.value);
+      renderA4LivePreview();
+    });
+
+    document.getElementById('downloadSingleBtn').addEventListener('click', () => {
+      if (!state.singleDataUrl) return;
+      triggerSafeDownload(state.singleDataUrl, `PassportPro_KE_Single_${Date.now()}.png`);
+      showToast('Single HD Passport Photo download ho gaya!');
+    });
+
+    document.getElementById('downloadA4Btn').addEventListener('click', () => {
+      if (!state.singleCanvas) return;
+      const a4Url = buildFull300DpiA4DataUrl();
+      triggerSafeDownload(a4Url, `PassportPro_KE_A4_${state.quantity}x_300DPI.png`);
+      showToast(`A4 Sheet (${state.quantity} photos • 300 DPI) download ho gaya!`);
+    });
+
+    document.getElementById('printA4Btn').addEventListener('click', () => {
+      if (!state.singleCanvas) return;
+      const a4Url = buildFull300DpiA4DataUrl();
+      els.printImg.onload = () => {
+        window.print();
+      };
+      els.printImg.src = a4Url;
+    });
+  </script>
+</body>
+</html>
