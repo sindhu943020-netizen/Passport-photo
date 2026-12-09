@@ -878,9 +878,9 @@
       <div class="pos-box">
         <div class="pos-head">
           <span>Line Position (Up / Down)</span>
-          <span id="posReadout">Top (0%)</span>
+          <span id="posReadout">Top Edge (0%)</span>
         </div>
-        <input type="range" id="posSlider" class="studio-range" min="0" max="100" value="0" />
+        <input type="range" id="posSlider" class="studio-range" min="0" max="1000" value="0" />
       </div>
 
       <div class="btn-row">
@@ -931,7 +931,7 @@
     const TILE_W = 370;
     const TILE_H = 476;
     const MARGIN_X = 70;
-    const BASE_MARGIN_Y = 85;
+    const BASE_MARGIN_Y = 0;
     const GAP_X = 24;
     const GAP_Y = 30;
 
@@ -945,26 +945,24 @@
     ];
 
     const state = {
-      engine: 'fast', // 'fast' (MediaPipe 244KB) | 'pro' (ISNet quint8 1x cache)
+      engine: 'fast',
       lastImageBitmap: null,
-      baseCutoutRgba: null, // Uint8ClampedArray (SINGLE_W * SINGLE_H * 4)
+      baseCutoutRgba: null,
       singleDataUrl: null,
       singleCanvas: null,
-      quality: 1, // 0 Natural, 1 Studio HD, 2 Ultra Crisp
-      bgIndex: 0, // Default #006BFF Passport Blue
+      quality: 1,
+      bgIndex: 0,
       addBorder: true,
       quantity: 6,
-      linePos: 0, // 0..100
+      linePos: 0,
       busy: false,
     };
 
-    // Cached ML instances (loaded once per session, cached in browser across refreshes)
     let mpVision = null;
     let faceDetector = null;
     let selfieSegmenter = null;
     let imglyRemoveBg = null;
 
-    // DOM refs
     const els = {
       galleryInput: document.getElementById('galleryInput'),
       cameraInput: document.getElementById('cameraInput'),
@@ -1018,9 +1016,6 @@
       els.procFill.style.width = `${Math.max(4, Math.min(100, pct))}%`;
     }
 
-    // -----------------------------------------------------------------------
-    // Build Color Swatches UI
-    // -----------------------------------------------------------------------
     function renderSwatches() {
       els.swatchRow.innerHTML = '';
       SWATCHES.forEach((sw, idx) => {
@@ -1039,9 +1034,6 @@
     }
     renderSwatches();
 
-    // -----------------------------------------------------------------------
-    // Load MediaPipe Vision (FaceDetector + 244KB SelfieSegmenter)
-    // -----------------------------------------------------------------------
     async function ensureMediaPipe() {
       if (faceDetector && selfieSegmenter) return;
       const visionMod = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
@@ -1081,9 +1073,6 @@
       return imglyRemoveBg;
     }
 
-    // -----------------------------------------------------------------------
-    // File Picker & Normalized Image Loading
-    // -----------------------------------------------------------------------
     async function loadFileToCanvas(file) {
       const url = URL.createObjectURL(file);
       try {
@@ -1115,9 +1104,6 @@
       }
     }
 
-    // -----------------------------------------------------------------------
-    // Compute Exact Face-Centered 35:45 Passport Crop
-    // -----------------------------------------------------------------------
     function computePassportCrop(srcW, srcH, faceBox) {
       const targetRatio = 35 / 45;
       let cropW, cropH, cropX, cropY;
@@ -1127,7 +1113,6 @@
         const fH = faceBox.height;
         const fCx = faceBox.originX + fW * 0.5;
 
-        // Pro studio framing: face occupies ~45% height, ~21% headroom above forehead for hair
         cropH = Math.max(fH / 0.45, fW / 0.37);
         cropW = cropH * targetRatio;
 
@@ -1165,14 +1150,9 @@
       };
     }
 
-    // -----------------------------------------------------------------------
-    // Joint Guided Edge Refinement for MediaPipe 244KB Mask -> Hair-Crisp Matte
-    // -----------------------------------------------------------------------
-    function buildGuidedCutoutFromMediaPipe(cropCanvas, maskFloat, maskW, maskH) {
-      const w = SINGLE_W;
-      const h = SINGLE_H;
-
-      // Upscale confidence mask cleanly to SINGLE_W x SINGLE_H via an offscreen canvas
+    function buildGuidedCutoutFullFrame(srcCanvas, maskFloat, maskW, maskH) {
+      const w = srcCanvas.width;
+      const h = srcCanvas.height;
       const mCanvas = document.createElement('canvas');
       mCanvas.width = maskW;
       mCanvas.height = maskH;
@@ -1188,69 +1168,132 @@
       }
       mCtx.putImageData(mData, 0, 0);
 
-      const upMaskCanvas = document.createElement('canvas');
-      upMaskCanvas.width = w;
-      upMaskCanvas.height = h;
-      const upCtx = upMaskCanvas.getContext('2d', { willReadFrequently: true });
+      const upC = document.createElement('canvas');
+      upC.width = w;
+      upC.height = h;
+      const upCtx = upC.getContext('2d', { willReadFrequently: true });
       upCtx.imageSmoothingEnabled = true;
       upCtx.imageSmoothingQuality = 'high';
       upCtx.drawImage(mCanvas, 0, 0, w, h);
       const upMask = upCtx.getImageData(0, 0, w, h).data;
+      const rgb = srcCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
 
-      const rgbData = cropCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
       const out = new Uint8ClampedArray(w * h * 4);
-
-      // Estimate average background border color to suppress edge color spill
-      let bgSumR = 0, bgSumG = 0, bgSumB = 0, bgN = 0;
-      for (let i = 0; i < w * h; i += 5) {
-        if (upMask[i * 4] < 24) {
-          bgSumR += rgbData[i * 4];
-          bgSumG += rgbData[i * 4 + 1];
-          bgSumB += rgbData[i * 4 + 2];
-          bgN++;
-        }
-      }
-      const bgEstR = bgN > 20 ? bgSumR / bgN : 230;
-      const bgEstG = bgN > 20 ? bgSumG / bgN : 230;
-      const bgEstB = bgN > 20 ? bgSumB / bgN : 230;
-
-      // Studio S-curve + background-distance guided trim on transition band
       for (let i = 0; i < w * h; i++) {
         const o = i * 4;
-        const r = rgbData[o];
-        const g = rgbData[o + 1];
-        const b = rgbData[o + 2];
-        let m = upMask[o] / 255.0;
+        out[o] = rgb[o];
+        out[o + 1] = rgb[o + 1];
+        out[o + 2] = rgb[o + 2];
+        out[o + 3] = upMask[o];
+      }
+      return out;
+    }
 
-        // Tighten soft matte band & use color distance from estimated bg on edge pixels
-        if (m > 0.08 && m < 0.92) {
-          const dr = r - bgEstR;
-          const dg = g - bgEstG;
-          const db = b - bgEstB;
-          const bgDist = Math.sqrt(dr * dr + dg * dg + db * db);
-          // If pixel color is very close to old background, suppress halo cleanly
-          if (bgDist < 34) {
-            m *= (bgDist / 34.0) * 0.72;
-          } else if (bgDist > 68 && m > 0.35) {
-            m = Math.min(1.0, m * 1.15);
+    function cropRgbaToPassport(fullRgba, fullW, fullH, crop) {
+      const fullC = document.createElement('canvas');
+      fullC.width = fullW;
+      fullC.height = fullH;
+      fullC.getContext('2d').putImageData(new ImageData(fullRgba, fullW, fullH), 0, 0);
+
+      const outC = document.createElement('canvas');
+      outC.width = SINGLE_W;
+      outC.height = SINGLE_H;
+      const ctx = outC.getContext('2d', { willReadFrequently: true });
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(fullC, crop.x, crop.y, crop.w, crop.h, 0, 0, SINGLE_W, SINGLE_H);
+      return new Uint8ClampedArray(ctx.getImageData(0, 0, SINGLE_W, SINGLE_H).data);
+    }
+
+    // Erases semi-transparent hair ghost smudges AND floating disconnected background patches
+    function cleanAlphaCutout(rgba, w, h) {
+      const total = w * h;
+      const out = new Uint8ClampedArray(rgba);
+
+      for (let i = 0; i < total; i++) {
+        const o = i * 4;
+        const rawA = out[o + 3];
+        if (rawA <= 48) {
+          out[o + 3] = 0;
+        } else if (rawA >= 216) {
+          out[o + 3] = 255;
+        } else {
+          const t = (rawA - 48) / (216 - 48);
+          out[o + 3] = Math.round(t * t * (3 - 2 * t) * 255);
+        }
+      }
+
+      const gw = Math.ceil(w / 5);
+      const gh = Math.ceil(h / 5);
+      const grid = new Uint8Array(gw * gh);
+      for (let gy = 0; gy < gh; gy++) {
+        const sy = Math.min(h - 1, gy * 5 + 2);
+        for (let gx = 0; gx < gw; gx++) {
+          const sx = Math.min(w - 1, gx * 5 + 2);
+          if (out[(sy * w + sx) * 4 + 3] > 35) grid[gy * gw + gx] = 1;
+        }
+      }
+
+      const labels = new Int32Array(gw * gh);
+      let nextLabel = 1;
+      let bestLabel = 0;
+      let bestCount = 0;
+      const queue = new Int32Array(gw * gh);
+
+      for (let idx = 0; idx < gw * gh; idx++) {
+        if (grid[idx] === 1 && labels[idx] === 0) {
+          let head = 0, tail = 0;
+          queue[tail++] = idx;
+          labels[idx] = nextLabel;
+          let count = 0;
+          while (head < tail) {
+            const cur = queue[head++];
+            count++;
+            const cx = cur % gw;
+            const cy = (cur - cx) / gw;
+            if (cx > 0 && grid[cur - 1] === 1 && labels[cur - 1] === 0) { labels[cur - 1] = nextLabel; queue[tail++] = cur - 1; }
+            if (cx < gw - 1 && grid[cur + 1] === 1 && labels[cur + 1] === 0) { labels[cur + 1] = nextLabel; queue[tail++] = cur + 1; }
+            if (cy > 0 && grid[cur - gw] === 1 && labels[cur - gw] === 0) { labels[cur - gw] = nextLabel; queue[tail++] = cur - gw; }
+            if (cy < gh - 1 && grid[cur + gw] === 1 && labels[cur + gw] === 0) { labels[cur + gw] = nextLabel; queue[tail++] = cur + gw; }
+          }
+          if (count > bestCount) {
+            bestCount = count;
+            bestLabel = nextLabel;
+          }
+          nextLabel++;
+        }
+      }
+
+      if (bestLabel > 0) {
+        const keep = new Uint8Array(gw * gh);
+        for (let gy = 0; gy < gh; gy++) {
+          for (let gx = 0; gx < gw; gx++) {
+            if (labels[gy * gw + gx] === bestLabel) {
+              for (let dy = -1; dy <= 1; dy++) {
+                const ny = gy + dy;
+                if (ny < 0 || ny >= gh) continue;
+                for (let dx = -1; dx <= 1; dx++) {
+                  const nx = gx + dx;
+                  if (nx >= 0 && nx < gw) keep[ny * gw + nx] = 1;
+                }
+              }
+            }
           }
         }
-
-        const norm = Math.max(0, Math.min(1, (m - 0.19) / (0.80 - 0.19)));
-        const smooth = norm * norm * (3 - 2 * norm);
-
-        out[o] = r;
-        out[o + 1] = g;
-        out[o + 2] = b;
-        out[o + 3] = Math.round(smooth * 255);
+        for (let y = 0; y < h; y++) {
+          const gy = Math.min(gh - 1, Math.floor(y / 5));
+          for (let x = 0; x < w; x++) {
+            const gx = Math.min(gw - 1, Math.floor(x / 5));
+            if (keep[gy * gw + gx] === 0) {
+              out[(y * w + x) * 4 + 3] = 0;
+            }
+          }
+        }
       }
 
       return out;
     }
 
-    // -----------------------------------------------------------------------
-    // Main Processing Pipeline (Fast 1s OR Pro ISNet HD)
-    // -----------------------------------------------------------------------
     async function processSourceCanvas(srcCanvas) {
       if (state.busy) return;
       state.busy = true;
@@ -1264,7 +1307,6 @@
         setProgress('Face Analyse Ho Raha Hai', 'MediaPipe face detector load ho raha hai...', 18);
         await ensureMediaPipe();
 
-        // Step 1: Detect primary face for studio-accurate 35x45 crop
         let primaryFace = null;
         try {
           const det = faceDetector.detect(srcCanvas);
@@ -1278,36 +1320,29 @@
 
         const crop = computePassportCrop(srcCanvas.width, srcCanvas.height, primaryFace);
 
-        // Draw face-centered 35:45 crop at 826x1063px studio resolution
-        const cropCanvas = document.createElement('canvas');
-        cropCanvas.width = SINGLE_W;
-        cropCanvas.height = SINGLE_H;
-        const cropCtx = cropCanvas.getContext('2d', { willReadFrequently: true });
-        cropCtx.imageSmoothingEnabled = true;
-        cropCtx.imageSmoothingQuality = 'high';
-        cropCtx.drawImage(srcCanvas, crop.x, crop.y, crop.w, crop.h, 0, 0, SINGLE_W, SINGLE_H);
-
+        // Run AI segmentation on FULL uncropped image first so room/background context is 100% preserved!
         let cutoutRgba;
 
         if (state.engine === 'fast') {
-          setProgress('Background Remove Ho Raha Hai', 'Fast Studio AI (244 KB) cutout bana raha hai...', 58);
+          setProgress('Background Remove Ho Raha Hai', 'Fast Studio AI (244 KB) full-frame cutout bana raha hai...', 55);
           await new Promise((r) => setTimeout(r, 20));
-          const segRes = selfieSegmenter.segment(cropCanvas);
+          const segRes = selfieSegmenter.segment(srcCanvas);
           const confMask = segRes.confidenceMasks[0];
           const maskFloat = confMask.getAsFloat32Array();
-          cutoutRgba = buildGuidedCutoutFromMediaPipe(cropCanvas, maskFloat, confMask.width, confMask.height);
+          const fullCutout = buildGuidedCutoutFullFrame(srcCanvas, maskFloat, confMask.width, confMask.height);
           segRes.close();
+          cutoutRgba = cropRgbaToPassport(fullCutout, srcCanvas.width, srcCanvas.height, crop);
         } else {
-          setProgress('Pro Hair Cutout (ISNet HD)', '1x cached studio hair model load ho raha hai...', 35);
+          setProgress('Pro Hair Cutout (ISNet FP16)', '1x cached studio hair model load ho raha hai...', 32);
           const removeBg = await ensureImglyPro();
-          const blob = await new Promise((res) => cropCanvas.toBlob(res, 'image/jpeg', 0.95));
+          const blob = await new Promise((res) => srcCanvas.toBlob(res, 'image/jpeg', 0.96));
           const cutoutBlob = await removeBg(blob, {
-            model: 'isnet_quint8',
+            model: 'isnet_fp16',
             output: { format: 'image/png', quality: 1.0 },
             progress: (key, current, total) => {
               if (total > 0) {
-                const pct = Math.round(35 + (current / total) * 52);
-                setProgress('Pro Hair Cutout (ISNet HD)', `Model ready ho raha hai (${Math.round((current / total) * 100)}%)...`, pct);
+                const pct = Math.round(32 + (current / total) * 52);
+                setProgress('Pro Hair Cutout (ISNet FP16)', `Studio hair model ready ho raha hai (${Math.round((current / total) * 100)}%)...`, pct);
               }
             },
           });
@@ -1324,14 +1359,18 @@
             tmpC.width = SINGLE_W;
             tmpC.height = SINGLE_H;
             const tmpCtx = tmpC.getContext('2d', { willReadFrequently: true });
-            tmpCtx.drawImage(cImg, 0, 0, SINGLE_W, SINGLE_H);
+            tmpCtx.imageSmoothingEnabled = true;
+            tmpCtx.imageSmoothingQuality = 'high';
+            tmpCtx.drawImage(cImg, crop.x, crop.y, crop.w, crop.h, 0, 0, SINGLE_W, SINGLE_H);
             cutoutRgba = new Uint8ClampedArray(tmpCtx.getImageData(0, 0, SINGLE_W, SINGLE_H).data);
           } finally {
             URL.revokeObjectURL(cUrl);
           }
         }
 
-        setProgress('Studio HD Enhance Ho Raha Hai', 'Auto-exposure, skin clarity & DSLR sharpen...', 92);
+        cutoutRgba = cleanAlphaCutout(cutoutRgba, SINGLE_W, SINGLE_H);
+
+        setProgress('Studio HD Enhance Ho Raha Hai', '2-scale DSLR clarity, skin polish & lighting...', 92);
         await new Promise((r) => setTimeout(r, 20));
 
         state.baseCutoutRgba = cutoutRgba;
@@ -1359,29 +1398,34 @@
     }
 
     // -----------------------------------------------------------------------
-    // Studio HD Enhancement + Solid BG + Medium Black Border (Instant <120ms)
+    // 2-Scale Studio HD Enhancement + Solid BG + Medium Black Border
     // -----------------------------------------------------------------------
-    function boxBlur3x3(src, w, h) {
+    function separableBoxBlur(src, w, h, radius) {
       const tmp = new Float32Array(w * h);
       const dst = new Float32Array(w * h);
+      const win = radius * 2 + 1;
+      const inv = 1 / win;
+
       for (let y = 0; y < h; y++) {
         const row = y * w;
-        tmp[row] = src[row];
-        for (let x = 1; x < w - 1; x++) {
-          tmp[row + x] = (src[row + x - 1] + 2 * src[row + x] + src[row + x + 1]) * 0.25;
-        }
-        tmp[row + w - 1] = src[row + w - 1];
-      }
-      for (let x = 0; x < w; x++) {
-        dst[x] = tmp[x];
-        dst[(h - 1) * w + x] = tmp[(h - 1) * w + x];
-      }
-      for (let y = 1; y < h - 1; y++) {
-        const r0 = (y - 1) * w;
-        const r1 = y * w;
-        const r2 = (y + 1) * w;
+        let sum = src[row] * (radius + 1);
+        for (let i = 1; i <= radius; i++) sum += src[row + Math.min(w - 1, i)];
         for (let x = 0; x < w; x++) {
-          dst[r1 + x] = (tmp[r0 + x] + 2 * tmp[r1 + x] + tmp[r2 + x]) * 0.25;
+          tmp[row + x] = sum * inv;
+          const addX = Math.min(w - 1, x + radius + 1);
+          const subX = Math.max(0, x - radius);
+          sum += src[row + addX] - src[row + subX];
+        }
+      }
+
+      for (let x = 0; x < w; x++) {
+        let sum = tmp[x] * (radius + 1);
+        for (let i = 1; i <= radius; i++) sum += tmp[Math.min(h - 1, i) * w + x];
+        for (let y = 0; y < h; y++) {
+          dst[y * w + x] = sum * inv;
+          const addY = Math.min(h - 1, y + radius + 1);
+          const subY = Math.max(0, y - radius);
+          sum += tmp[addY * w + x] - tmp[subY * w + x];
         }
       }
       return dst;
@@ -1396,17 +1440,19 @@
       const total = w * h;
       const [bgR, bgG, bgB] = SWATCHES[state.bgIndex].rgb;
 
-      // Step 1: Foreground-only brightness & white balance analysis
       let sumR = 0, sumG = 0, sumB = 0, sumLum = 0, fgN = 0;
-      for (let i = 0; i < total; i += 2) {
-        const o = i * 4;
-        if (src[o + 3] > 200) {
-          const r = src[o], g = src[o + 1], b = src[o + 2];
-          sumR += r;
-          sumG += g;
-          sumB += b;
-          sumLum += 0.299 * r + 0.587 * g + 0.114 * b;
-          fgN++;
+      for (let y = Math.floor(h * 0.15); y < Math.floor(h * 0.72); y += 2) {
+        const row = y * w;
+        for (let x = Math.floor(w * 0.20); x < Math.floor(w * 0.80); x += 2) {
+          const o = (row + x) * 4;
+          if (src[o + 3] > 210) {
+            const r = src[o], g = src[o + 1], b = src[o + 2];
+            sumR += r;
+            sumG += g;
+            sumB += b;
+            sumLum += 0.299 * r + 0.587 * g + 0.114 * b;
+            fgN++;
+          }
         }
       }
 
@@ -1417,21 +1463,22 @@
       const avgLum = fgN > 0 ? sumLum / fgN : 128;
 
       const q = state.quality;
-      const wbStrength = q === 0 ? 0.22 : (q === 1 ? 0.44 : 0.54);
-      const contrastBoost = q === 0 ? 1.04 : (q === 1 ? 1.11 : 1.17);
-      const satBoost = q === 0 ? 1.02 : (q === 1 ? 1.08 : 1.12);
-      const usmAmount = q === 0 ? 0.38 : (q === 1 ? 0.85 : 1.28);
+      const wbStrength = q === 0 ? 0.20 : (q === 1 ? 0.36 : 0.44);
+      const contrastBoost = q === 0 ? 1.05 : (q === 1 ? 1.12 : 1.18);
+      const satBoost = q === 0 ? 1.03 : (q === 1 ? 1.08 : 1.13);
+      const fineUsm = q === 0 ? 0.55 : (q === 1 ? 1.15 : 1.65);
+      const clarityAmt = q === 0 ? 0.14 : (q === 1 ? 0.28 : 0.42);
 
-      const gainR = Math.max(0.88, Math.min(1.14, 1 + wbStrength * ((avgGray / Math.max(avgR, 1)) - 1)));
-      const gainG = Math.max(0.90, Math.min(1.10, 1 + wbStrength * ((avgGray / Math.max(avgG, 1)) - 1)));
-      const gainB = Math.max(0.88, Math.min(1.15, 1 + wbStrength * ((avgGray / Math.max(avgB, 1)) - 1)));
+      const gainR = Math.max(0.90, Math.min(1.12, 1 + wbStrength * ((avgGray / Math.max(avgR, 1)) - 1)));
+      const gainG = Math.max(0.92, Math.min(1.08, 1 + wbStrength * ((avgGray / Math.max(avgG, 1)) - 1)));
+      const gainB = Math.max(0.90, Math.min(1.13, 1 + wbStrength * ((avgGray / Math.max(avgB, 1)) - 1)));
 
-      const targetLum = q === 0 ? 132 : 144;
+      const targetLum = q === 0 ? 136 : (q === 1 ? 148 : 154);
       let gamma = 1.0;
       if (avgLum < targetLum) {
-        gamma = Math.max(0.68, Math.min(1.0, Math.log(targetLum / 255) / Math.log(Math.max(avgLum, 36) / 255)));
-      } else if (avgLum > 186) {
-        gamma = 1.07;
+        gamma = Math.max(0.66, Math.min(1.0, Math.log(targetLum / 255) / Math.log(Math.max(avgLum, 38) / 255)));
+      } else if (avgLum > 188) {
+        gamma = 1.06;
       }
 
       const lut = new Float32Array(256);
@@ -1444,6 +1491,7 @@
       const fgR = new Float32Array(total);
       const fgG = new Float32Array(total);
       const fgB = new Float32Array(total);
+      const fgL = new Float32Array(total);
 
       for (let i = 0; i < total; i++) {
         const o = i * 4;
@@ -1454,11 +1502,11 @@
         fgR[i] = Math.min(255, Math.max(0, lum + (r - lum) * satBoost));
         fgG[i] = Math.min(255, Math.max(0, lum + (g - lum) * satBoost));
         fgB[i] = Math.min(255, Math.max(0, lum + (b - lum) * satBoost));
+        fgL[i] = lum;
       }
 
-      const blurR = boxBlur3x3(fgR, w, h);
-      const blurG = boxBlur3x3(fgG, w, h);
-      const blurB = boxBlur3x3(fgB, w, h);
+      const blurFine = separableBoxBlur(fgL, w, h, 2);
+      const blurMid = separableBoxBlur(fgL, w, h, 6);
 
       const outCanvas = document.createElement('canvas');
       outCanvas.width = w;
@@ -1478,23 +1526,21 @@
           continue;
         }
 
-        const dR = fgR[i] - blurR[i];
-        const dG = fgG[i] - blurG[i];
-        const dB = fgB[i] - blurB[i];
-        const diffMag = (Math.abs(dR) + Math.abs(dG) + Math.abs(dB)) / 3;
+        const fineDiff = fgL[i] - blurFine[i];
+        const midDiff = fgL[i] - blurMid[i];
 
-        let sR, sG, sB;
-        if (diffMag < 4.5) {
-          // Smooth mobile sensor noise on flat skin patches
-          sR = fgR[i] * 0.65 + blurR[i] * 0.35;
-          sG = fgG[i] * 0.65 + blurG[i] * 0.35;
-          sB = fgB[i] * 0.65 + blurB[i] * 0.35;
+        let deltaL = 0;
+        if (Math.abs(fineDiff) < 3.0) {
+          deltaL = -fineDiff * 0.30 + midDiff * clarityAmt;
         } else {
-          // DSLR-crisp micro-sharpening on eyes, eyebrows, hair, collar
-          sR = Math.min(255, Math.max(0, fgR[i] + dR * usmAmount));
-          sG = Math.min(255, Math.max(0, fgG[i] + dG * usmAmount));
-          sB = Math.min(255, Math.max(0, fgB[i] + dB * usmAmount));
+          deltaL = fineDiff * fineUsm + midDiff * clarityAmt;
         }
+        const hlGuard = fgL[i] > 215 ? (255 - fgL[i]) / 40 : 1.0;
+        deltaL *= Math.max(0.15, hlGuard);
+
+        const sR = Math.min(255, Math.max(0, fgR[i] + deltaL));
+        const sG = Math.min(255, Math.max(0, fgG[i] + deltaL));
+        const sB = Math.min(255, Math.max(0, fgB[i] + deltaL));
 
         const invA = 1 - a;
         out[o] = Math.round(sR * a + bgR * invA);
@@ -1505,10 +1551,9 @@
 
       ctx.putImageData(outImgData, 0, 0);
 
-      // Medium Black Border (10px crisp studio frame)
       if (state.addBorder) {
         ctx.strokeStyle = '#0C0C10';
-        ctx.lineWidth = 20; // 10px inside canvas edge
+        ctx.lineWidth = 20;
         ctx.strokeRect(0, 0, w, h);
       }
 
@@ -1519,7 +1564,7 @@
     }
 
     // -----------------------------------------------------------------------
-    // Exact 300 DPI A4 Sheet Renderer (Live Preview + Full 2480x3508 Export)
+    // Exact 300 DPI A4 Sheet Renderer (Edge-to-Edge Top/Bottom Slider)
     // -----------------------------------------------------------------------
     function drawA4OnCanvas(targetCanvas, targetW, targetH) {
       const ctx = targetCanvas.getContext('2d');
@@ -1541,7 +1586,7 @@
       const rows = Math.ceil(qty / PHOTOS_PER_ROW);
       const blockH = rows * tH + (rows - 1) * gY;
       const maxTravel = Math.max(0, targetH - 2 * baseMY - blockH);
-      const startY = baseMY + maxTravel * (state.linePos / 100);
+      const startY = baseMY + maxTravel * (state.linePos / 1000);
 
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
@@ -1568,8 +1613,8 @@
         btn.classList.toggle('active', Number(btn.dataset.qty) === state.quantity);
       });
 
-      const p = state.linePos;
-      els.posReadout.textContent = p === 0 ? 'Top (0%)' : (p === 100 ? 'Bottom (100%)' : `${p}%`);
+      const pct = Math.round(state.linePos / 10);
+      els.posReadout.textContent = state.linePos === 0 ? 'Top Edge (0%)' : (state.linePos === 1000 ? 'Bottom Edge (100%)' : `${pct}%`);
     }
 
     function buildFull300DpiA4DataUrl() {
@@ -1589,9 +1634,6 @@
       document.body.removeChild(a);
     }
 
-    // -----------------------------------------------------------------------
-    // Event Wiring
-    // -----------------------------------------------------------------------
     async function handleFileSelect(ev) {
       const file = ev.target.files && ev.target.files[0];
       ev.target.value = '';
@@ -1627,7 +1669,7 @@
       state.engine = 'pro';
       els.engineProBtn.classList.add('active');
       els.engineFastBtn.classList.remove('active');
-      showToast('Pro Hair Cutout (ISNet HD) selected');
+      showToast('Pro Hair Cutout (ISNet FP16) selected');
       if (state.lastImageBitmap) processSourceCanvas(state.lastImageBitmap);
     });
 
